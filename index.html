@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEON HOOK</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NIGHT SWARM</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,8 +11,8 @@
 
 <div id="menu" class="overlay">
   <div class="panel">
-    <h1>NEON<span>HOOK</span></h1>
-    <p class="sub">갈고리 하나로 네온 도시를 가로질러라</p>
+    <h1>NIGHT<span>SWARM</span></h1>
+    <p class="sub">밤새 몰려오는 군단을 버텨라 — 함께, 혹은 서로를 노리며</p>
 
     <label>닉네임</label>
     <input id="name" maxlength="12" placeholder="이름 입력">
@@ -20,9 +20,10 @@
     <label>색상</label>
     <div id="colors"></div>
 
-    <button id="btnSolo" class="primary">혼자 연습하기</button>
+    <button id="btnSolo" class="primary">혼자 하기</button>
     <div class="row">
       <button id="btnHost">방 만들기</button>
+      <label class="chk"><input type="checkbox" id="pvp" checked> PVP 허용</label>
     </div>
     <div class="row">
       <input id="code" maxlength="5" placeholder="방 코드" autocomplete="off">
@@ -31,19 +32,31 @@
     <p id="status"></p>
 
     <div class="help">
-      <div><b>A / D</b> 이동</div>
-      <div><b>Space</b> 점프 · 벽점프</div>
-      <div><b>좌클릭 꾹</b> 갈고리 스윙</div>
-      <div><b>좌클릭 탭</b> 체인 대시</div>
-      <div><b>Shift / 우클릭</b> 스윙 중 대시</div>
-      <div><b>W / S</b> 줄 당기기 / 풀기</div>
-      <div><b>R</b> 리스폰</div>
-      <div>드론·상대를 갈고리로 낚아채 들이받기!</div>
+      <div><b>WASD / 방향키</b> 이동 (모바일: 화면 드래그)</div>
+      <div>공격은 <b>자동</b> · 보석을 모아 레벨업</div>
+      <div>레벨업 시 <b>1 · 2 · 3</b> 키 또는 클릭으로 선택</div>
+      <div class="hl">PVP: 내 무기가 다른 플레이어에게도 들어감 · 처치 시 PK +1</div>
     </div>
   </div>
 </div>
 
-<div id="hudTop">
+<div id="lvl" class="overlay light hidden">
+  <div class="lvpanel">
+    <h2>LEVEL UP!</h2>
+    <div id="cards"></div>
+    <p class="tip">1 · 2 · 3 키 또는 클릭 <span id="lvTimer"></span></p>
+  </div>
+</div>
+
+<div id="over" class="overlay hidden">
+  <div class="panel center">
+    <h2>쓰러졌다…</h2>
+    <p id="overStats"></p>
+    <button id="btnAgain" class="primary">메뉴로</button>
+  </div>
+</div>
+
+<div id="hudBot">
   <button id="btnLeave">나가기</button>
   <span id="roomInfo"></span>
   <button id="btnCopy" hidden>초대 링크 복사</button>
