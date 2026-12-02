@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEON HOOK</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <h1>NEON<span>HOOK</span></h1>
+    <p class="sub">갈고리 하나로 네온 도시를 가로질러라</p>
+
+    <label>닉네임</label>
+    <input id="name" maxlength="12" placeholder="이름 입력">
+
+    <label>색상</label>
+    <div id="colors"></div>
+
+    <button id="btnSolo" class="primary">혼자 연습하기</button>
+    <div class="row">
+      <button id="btnHost">방 만들기</button>
+    </div>
+    <div class="row">
+      <input id="code" maxlength="5" placeholder="방 코드" autocomplete="off">
+      <button id="btnJoin">참가</button>
+    </div>
+    <p id="status"></p>
+
+    <div class="help">
+      <div><b>A / D</b> 이동</div>
+      <div><b>Space</b> 점프 · 벽점프</div>
+      <div><b>좌클릭 꾹</b> 갈고리 스윙</div>
+      <div><b>좌클릭 탭</b> 체인 대시</div>
+      <div><b>Shift / 우클릭</b> 스윙 중 대시</div>
+      <div><b>W / S</b> 줄 당기기 / 풀기</div>
+      <div><b>R</b> 리스폰</div>
+      <div>드론·상대를 갈고리로 낚아채 들이받기!</div>
+    </div>
+  </div>
+</div>
+
+<div id="hudTop">
+  <button id="btnLeave">나가기</button>
+  <span id="roomInfo"></span>
+  <button id="btnCopy" hidden>초대 링크 복사</button>
+</div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

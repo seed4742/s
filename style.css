@@ -1,0 +1,40 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #07060f; color: #e8ecff;
+  font-family: "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+canvas { display: block; width: 100vw; height: 100vh; cursor: none; }
+
+.overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(20,10,40,.55), rgba(5,4,12,.92)); padding: 16px; }
+.overlay.hidden { display: none; }
+.panel { width: 100%; max-width: 380px; background: rgba(14,12,30,.9); border: 1px solid #3ef2ff55;
+  box-shadow: 0 0 40px #3ef2ff22, inset 0 0 30px #ff3e9a11; border-radius: 14px; padding: 24px; }
+h1 { margin: 0; font-size: 42px; letter-spacing: 4px; font-weight: 900; color: #3ef2ff;
+  text-shadow: 0 0 12px #3ef2ff, 0 0 30px #3ef2ff88; font-style: italic; }
+h1 span { color: #ff3e9a; text-shadow: 0 0 12px #ff3e9a, 0 0 30px #ff3e9a88; margin-left: 6px; }
+.sub { margin: 4px 0 18px; color: #9aa0c8; font-size: 14px; }
+label { display: block; font-size: 12px; color: #9aa0c8; margin: 10px 0 6px; letter-spacing: 1px; }
+input { width: 100%; padding: 10px 12px; background: #0a0918; border: 1px solid #333a66; color: #fff;
+  border-radius: 8px; font-size: 15px; outline: none; }
+input:focus { border-color: #3ef2ff; }
+#code { text-transform: uppercase; letter-spacing: 3px; }
+#colors { display: flex; gap: 8px; }
+.sw { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+.sw.on { border-color: #fff; box-shadow: 0 0 10px currentColor; }
+button { padding: 11px 14px; background: #15133a; color: #e8ecff; border: 1px solid #4a4f8a;
+  border-radius: 8px; font-size: 15px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+button:hover { border-color: #3ef2ff; color: #3ef2ff; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { width: 100%; margin-top: 18px; background: linear-gradient(90deg,#1b6f86,#7a1f5c); border: none; }
+.row { display: flex; gap: 8px; margin-top: 10px; }
+.row > button:only-child { width: 100%; }
+#status { min-height: 20px; font-size: 13px; color: #ffd23e; margin: 10px 0 0; }
+.help { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12px; color: #9aa0c8; }
+.help b { color: #e8ecff; }
+.help div:last-child { grid-column: 1 / -1; color: #ff3e9a; margin-top: 4px; }
+
+#hudTop { position: fixed; top: 10px; left: 10px; display: none; gap: 8px; align-items: center; }
+#hudTop.show { display: flex; }
+#hudTop button { padding: 6px 10px; font-size: 13px; background: rgba(14,12,30,.8); }
+#roomInfo { font-size: 14px; color: #3ef2ff; text-shadow: 0 0 8px #3ef2ff; font-weight: 700; letter-spacing: 1px; }
+
+@media (max-width: 420px) { .panel { padding: 18px; } h1 { font-size: 34px; } }
