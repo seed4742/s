@@ -84,6 +84,24 @@ const WEAPONS = {
   mine: { name: '룬 지뢰', evo: '연쇄 폭뢰', pair: 'haste', icon: '✸', color: '#ff5f4f',
     desc: ['주변에 지뢰를 깔아 다가오는 적을 폭파', '피해량 증가', '지뢰 +1', '폭발 범위 증가 · 쿨타임 감소', '지뢰 +1 · 피해량 증가', '거대한 폭발을 일으키는 폭뢰 4개'],
     s: l => ({ cd: pick6([2.0, 1.8, 1.7, 1.5, 1.3, 1.0], l), n: pick6([1, 1, 2, 2, 3, 4], l), dmg: pick6([30, 38, 44, 52, 62, 95], l), r: pick6([60, 64, 68, 78, 86, 140], l) }) },
+  missile: { name: '유도 미사일', evo: '천벌 탄두', pair: 'crit', icon: '➹', color: '#ffa24f',
+    desc: ['적을 추적해 폭발하는 미사일', '미사일 +1', '피해량 · 폭발 범위 증가', '미사일 +1 · 쿨타임 감소', '피해량 · 폭발 범위 증가', '하늘을 뒤덮는 탄두 6발'],
+    s: l => ({ cd: pick6([1.6, 1.5, 1.4, 1.25, 1.1, 0.6], l), n: pick6([1, 2, 2, 3, 3, 6], l), dmg: pick6([18, 20, 26, 28, 34, 50], l), r: pick6([40, 42, 48, 52, 58, 82], l) }) },
+  poison: { name: '역병 플라스크', evo: '역병의 늪', pair: 'regen', icon: '⚗', color: '#8dff4f',
+    desc: ['던진 자리에 독 웅덩이 생성', '범위 증가', '플라스크 +1', '피해량 · 지속시간 증가', '플라스크 +1 · 범위 증가', '화면을 뒤덮는 거대한 독늪'],
+    s: l => ({ cd: pick6([2.2, 2.0, 1.9, 1.7, 1.5, 1.1], l), n: pick6([1, 1, 2, 2, 3, 4], l), r: pick6([40, 46, 48, 54, 60, 92], l), dmg: pick6([5, 6, 6, 8, 10, 16], l), life: pick6([3, 3.2, 3.4, 3.8, 4, 5.5], l) }) },
+  laser: { name: '회전 광선', evo: '프리즘 광선', pair: 'area', icon: '⟋', color: '#ff4fe0',
+    desc: ['주위를 휩쓸며 도는 광선', '광선 길이 증가', '광선 +1', '피해량 · 회전 가속', '광선 +1 · 길이 증가', '4갈래로 휩쓰는 무지개 광선'],
+    s: l => ({ n: pick6([1, 1, 2, 2, 3, 4], l), len: pick6([170, 200, 210, 230, 250, 340], l), dmg: pick6([6, 7, 8, 11, 12, 18], l), rot: pick6([1.5, 1.5, 1.6, 1.9, 2, 2.3], l), tick: 0.25 }) },
+  meteor: { name: '유성 낙하', evo: '종말의 유성우', pair: 'might', icon: '☄', color: '#ff7b3e',
+    desc: ['경고 후 적 위로 유성이 떨어짐 (광역)', '피해량 증가', '유성 +1', '범위 · 피해량 증가', '유성 +1 · 쿨타임 감소', '유성우가 쏟아지고 땅이 불탐'],
+    s: l => ({ cd: pick6([2.6, 2.4, 2.3, 2.1, 1.8, 1.2], l), n: pick6([1, 1, 2, 2, 3, 5], l), dmg: pick6([40, 50, 52, 64, 74, 115], l), r: pick6([55, 58, 60, 68, 72, 105], l), delay: 0.8 }) },
+  thorns: { name: '가시 덩굴', evo: '대지의 분노', pair: 'armor', icon: '⋀', color: '#5fdf8a',
+    desc: ['바라보는 방향으로 가시가 줄지어 솟음', '가시 길이 증가', '피해량 증가', '가시 길이 증가 · 쿨타임 감소', '피해량 · 크기 증가', '세 갈래로 대지를 찢는 가시'],
+    s: l => ({ cd: pick6([1.5, 1.4, 1.3, 1.15, 1.0, 0.75], l), len: pick6([5, 6, 6, 8, 8, 12], l), dmg: pick6([14, 16, 20, 22, 27, 40], l), r: pick6([22, 22, 22, 24, 27, 32], l), lines: l === 6 ? 3 : 1 }) },
+  tornado: { name: '회오리', evo: '폭풍의 눈', pair: 'swift', icon: '🌀', color: '#a8f0ff',
+    desc: ['떠돌아다니며 적을 휘감는 회오리', '지속시간 증가', '피해량 · 크기 증가', '회오리 +1', '피해량 · 지속시간 증가', '거대한 폭풍 3개가 몰아침'],
+    s: l => ({ cd: pick6([3, 2.8, 2.6, 2.5, 2.3, 1.7], l), n: pick6([1, 1, 1, 2, 2, 3], l), life: pick6([3, 3.6, 3.8, 4, 4.6, 6], l), r: pick6([26, 28, 32, 33, 36, 58], l), dmg: pick6([8, 9, 12, 13, 16, 24], l), spd: 150 }) },
 };
 const PASSIVES = {
   might: { name: '완력', icon: '✊', desc: '피해량 +10%' },
@@ -112,7 +130,7 @@ const MAX_ER = 34;
 
 function newPlayer(name, color) {
   return { name, color, x: rnd(-60, 60), y: rnd(-60, 60), fx: 1, fy: 0, hp: 100, lv: 1, xp: 0, next: xpNext(1),
-    weapons: { bolt: 1 }, passives: {}, cd: {}, oa: 0, auraT: 0, flameT: 0, hurtT: 0, invuln: 2, dead: false, respawnT: 0,
+    weapons: { bolt: 1 }, passives: {}, cd: {}, oa: 0, la: 0, laserHits: new Map(), auraT: 0, flameT: 0, hurtT: 0, invuln: 1.5, rerolls: 2, dead: false, respawnT: 0,
     orbitHits: new Map(), pvpHits: new Map(), lastBy: null, lastByT: -99, walk: 0, moving: false, hitFlash: 0,
     healPool: 0, healShown: 0, healShowT: 0 };
 }
@@ -125,6 +143,9 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   input.keys.add(e.code);
   if (game && game.choosing && ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].includes(e.code)) game.choose(+e.code.slice(-1) - 1);
+  if (game && game.choosing && e.code === 'KeyR') game.reroll();
+  if (e.code === 'Tab') { e.preventDefault(); toggleBook(); }
+  if (e.code === 'Escape' && bookOpen) toggleBook();
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => input.keys.delete(e.code));
@@ -242,7 +263,7 @@ class Game {
       vamp: 0.02 * (p.vamp || 0), crit: 0.07 * (p.crit || 0), armor: 1 - 0.07 * (p.armor || 0), dup: p.dup || 0,
       healCap: 4 + 2.5 * (p.vamp || 0) + (w.scythe ? (w.scythe === 6 ? 10 : 3) : 0) + (w.aura === 6 ? 6 : 0) };
   }
-  dmgScale() { return 1 + this.elapsed / 420; }
+  dmgScale() { return 1.1 * (1 + this.elapsed / 360); }
 
   // ---------- spatial grid ----------
   buildGrid() {
@@ -270,7 +291,7 @@ class Game {
   update(dt) {
     this.time += dt;
     if (this.choosing && !this.solo) { this.chooseT -= dt; if (this.chooseT <= 0) this.choose(Math.floor(Math.random() * this.options.length)); }
-    const paused = (this.solo && this.choosing) || this.over;
+    const paused = (this.solo && (this.choosing || bookOpen)) || this.over;
     this.S = this.stats();
     this.updateRemotes(dt);
     if (!paused) {
@@ -305,7 +326,8 @@ class Game {
     const m = this.me, S = this.S;
     m.hitFlash = Math.max(0, m.hitFlash - dt);
     if (m.dead) { m.respawnT -= dt; if (m.respawnT <= 0 && !this.solo) this.respawnMe(); return; }
-    const v = moveVec();
+    const frozen = this.frozen();
+    const v = frozen ? { x: 0, y: 0 } : moveVec();
     m.moving = !!(v.x || v.y);
     if (m.moving) { const d = Math.hypot(v.x, v.y); m.fx = v.x / d; m.fy = v.y / d; m.walk += dt * 10; }
     m.x += v.x * S.spd * dt; m.y += v.y * S.spd * dt;
@@ -335,8 +357,16 @@ class Game {
         const st = WEAPONS.aura.s(s.w.aura);
         if (Math.hypot(r.x - m.x, r.y - m.y) < st.r * s.ar + 10) this.pvpHit('a' + id, 0.5, st.dmg * s.dm, id);
       }
+      if (s.w.laser) {
+        const st = WEAPONS.laser.s(s.w.laser), len = st.len * s.ar;
+        for (let i = 0; i < st.n; i++) {
+          const a = r.la + i * TAU / st.n, ux = Math.cos(a), uy = Math.sin(a), dx = m.x - r.x, dy = m.y - r.y, t = dx * ux + dy * uy;
+          if (t > 0 && t < len && Math.abs(dx * uy - dy * ux) < 14) this.pvpHit('l' + id, 0.4, st.dmg * s.dm, id);
+        }
+      }
     }
   }
+  frozen() { return this.me.invuln > 0 || (this.choosing && !this.solo); }
   pvpHit(key, cd, dmg, by) {
     const m = this.me;
     if (this.time - (m.pvpHits.get(key) || -99) < cd) return;
@@ -364,7 +394,7 @@ class Game {
   respawnMe() {
     const m = this.me, alive = [...this.remotes.values()].filter(r => r.s && !r.s.d);
     if (alive.length) { const r = alive[Math.floor(Math.random() * alive.length)]; m.x = r.x + rnd(-60, 60); m.y = r.y + rnd(-60, 60); }
-    m.dead = false; m.hp = this.S.mh; m.invuln = 2.5; m.xp = 0;
+    m.dead = false; m.hp = this.S.mh; m.invuln = 2; m.xp = 0;
     this.burst(m.x, m.y, m.color, 30, 250);
   }
 
@@ -380,12 +410,12 @@ class Game {
   }
   nearest(x, y, range) { let best = null; for (const t of this.targets(x, y, range)) if (!best || t.d < best.d) best = t; return best; }
   shoot(k, x, y, vx, vy, dmg, pierce, r, life, g, a) {
-    this.projs.push({ k, mine: true, own: this.myId, x, y, vx, vy, dmg, pierce, r, life, g, a: a || 0, rot: 0, age: 0, hit: new Set() });
-    this.fire.p.push([k, R(x), R(y), R(vx), R(vy), R(dmg), pierce, R(r), +life.toFixed(2), g, R(a || 0)]);
+    this.projs.push({ k, mine: true, own: this.myId, x, y, vx, vy, dmg, pierce, r, life, max: life, g, a: a || 0, rot: 0, age: 0, hit: new Set() });
+    this.fire.p.push([k, R(x), R(y), R(vx), R(vy), R(dmg), pierce, R(r), +life.toFixed(2), +(+g).toFixed(3), +(+(a || 0)).toFixed(2)]);
   }
   updateWeapons(dt) {
     const m = this.me, S = this.S;
-    if (m.dead) return;
+    if (m.dead || this.frozen()) return;
     for (const k in m.weapons) {
       const lv = m.weapons[k], s = WEAPONS[k].s(lv);
       if (k === 'orbit') {
@@ -419,7 +449,21 @@ class Game {
         if (m.flameT <= 0) {
           m.flameT = s.iv;
           const z = [R(m.x), R(m.y + 6), R(s.r * S.area), s.life, R(s.dmg * S.dmg), s.tick];
-          this.addZone(z, this.myId, true); this.fire.zn.push(z);
+          this.addZone(z, this.myId, true, 'fire'); this.fire.zn.push(z);
+        }
+        continue;
+      }
+      if (k === 'laser') {
+        m.la += s.rot * dt;
+        const len = s.len * S.area;
+        for (let i = 0; i < s.n; i++) {
+          const a = m.la + i * TAU / s.n, ux = Math.cos(a), uy = Math.sin(a);
+          this.query(m.x, m.y, len, e => {
+            const dx = e.x - m.x, dy = e.y - m.y, t = dx * ux + dy * uy;
+            if (t < 0 || t > len + ENEMIES[e.type].r || Math.abs(dx * uy - dy * ux) > ENEMIES[e.type].r + 6) return;
+            if (this.time - (m.laserHits.get(e.id) || 0) < s.tick) return;
+            m.laserHits.set(e.id, this.time); this.hitEnemy(e, s.dmg * S.dmg, ux * 40, uy * 40, true);
+          });
         }
         continue;
       }
@@ -489,6 +533,30 @@ class Game {
         const sl = [R(m.x), R(m.y), +a.toFixed(2), R(reach), +s.arc.toFixed(2), R(dmg)];
         this.slashes.push({ x: m.x, y: m.y, a, reach, arc: s.arc, life: 0.25, mine: true });
         this.fire.sl.push(sl); sfx('slash');
+      } else if (k === 'missile') {
+        const n = s.n + S.dup;
+        for (let i = 0; i < n; i++) { const a = Math.atan2(m.fy, m.fx) + Math.PI + (i - (n - 1) / 2) * 0.7 + rnd(-0.2, 0.2); this.shoot('missile', m.x, m.y, Math.cos(a) * 240, Math.sin(a) * 240, dmg, 1, 9, 3, 0, s.r * S.area); }
+        sfx('shoot');
+      } else if (k === 'poison') {
+        const tg = shuffle(this.targets(m.x, m.y, 380)), n = s.n + S.dup;
+        for (let i = 0; i < n; i++) {
+          const t = tg[i] || { x: m.x + rnd(-160, 160), y: m.y + rnd(-160, 160) };
+          this.shoot('flask', m.x, m.y, (t.x - m.x) / 0.55, (t.y - m.y) / 0.55, dmg, 999, 6, 0.55, s.life, s.r * S.area);
+        }
+      } else if (k === 'meteor') {
+        const tg = shuffle(this.targets(m.x, m.y, 460)), n = s.n + S.dup;
+        if (!tg.length) { m.cd[k] = 0.2; continue; }
+        for (let i = 0; i < n; i++) { const t = tg[i % tg.length], j = i >= tg.length ? 50 : 0; this.shoot('meteor', t.x + rnd(-j, j), t.y + rnd(-j, j), 0, 0, dmg, 999, 8, s.delay, lv === 6 ? 1 : 0, s.r * S.area); }
+      } else if (k === 'thorns') {
+        const base = Math.atan2(m.fy, m.fx);
+        for (let L = 0; L < s.lines; L++) {
+          const a = base + (L - (s.lines - 1) / 2) * 0.55;
+          for (let i = 0; i < s.len + S.dup * 2; i++) { const d = 34 + i * 26, dl = i * 0.045; this.shoot('spike', m.x + Math.cos(a) * d, m.y + Math.sin(a) * d, 0, 0, dmg, 999, s.r * S.area, dl + 0.35, dl, 0); }
+        }
+        sfx('slash');
+      } else if (k === 'tornado') {
+        const n = s.n + S.dup;
+        for (let i = 0; i < n; i++) { const a = Math.atan2(m.fy, m.fx) + (i - (n - 1) / 2) * 0.9; this.shoot('tornado', m.x, m.y, Math.cos(a) * s.spd, Math.sin(a) * s.spd, dmg, 999, s.r * S.area, s.life, 0, rnd(0, 100)); }
       } else if (k === 'mine') {
         for (let i = 0; i < s.n + S.dup; i++) { const a = rnd(0, TAU), d = rnd(30, 90); this.shoot('mine', m.x + Math.cos(a) * d, m.y + Math.sin(a) * d, 0, 0, dmg, 1, 10, 12, 0, s.r * S.area); }
       }
@@ -507,19 +575,84 @@ class Game {
     if (this.isHost) this.hostDamage(e.id, dmg, kx, ky, this.myId);
     else this.dmgQ.push(e.id, dmg, R(kx), R(ky));
   }
+  blast(p, rad, col) {
+    p.life = 0; p.pierce = 0;
+    this.explode(p.x, p.y, col, 14); sfx('boom'); this.shake = Math.max(this.shake, 3);
+    this.parts.push({ kind: 'ring', x: p.x, y: p.y, vx: 0, vy: 0, life: 0.3, max: 0.3, c: col, s: rad });
+    if (p.mine) this.query(p.x, p.y, rad, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; this.hitEnemy(e, p.dmg, dx / d * 220, dy / d * 220, true); });
+    else if (this.pvp && !this.me.dead && Math.hypot(this.me.x - p.x, this.me.y - p.y) < rad + 10) this.pvpHit('w' + p.own, 0.25, p.dmg, p.own);
+  }
+  onExpire(p) {
+    if (p.done) return; p.done = true;
+    if (p.k === 'flask') {
+      this.addZone([R(p.x), R(p.y), R(p.a), p.g, R(p.dmg), 0.35], p.own, p.mine, 'poison');
+      this.burst(p.x, p.y, '#8dff4f', 12, 160);
+    } else if (p.k === 'meteor') {
+      this.blast(p, p.a, '#ff7b3e'); this.shake = Math.max(this.shake, 7);
+      if (p.g) this.addZone([R(p.x), R(p.y), R(p.a * 0.7), 2.5, R(p.dmg * 0.12), 0.4], p.own, p.mine, 'fire');
+    }
+  }
   explodeMine(p) {
     p.life = 0;
     this.explode(p.x, p.y, '#ff5f4f', 16); sfx('boom'); this.shake = Math.max(this.shake, 4);
     this.parts.push({ kind: 'ring', x: p.x, y: p.y, vx: 0, vy: 0, life: 0.35, max: 0.35, c: '#ffb04f', s: p.a });
     if (p.mine) this.query(p.x, p.y, p.a, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; this.hitEnemy(e, p.dmg, dx / d * 300, dy / d * 300, true); });
-    else if (this.pvp && Math.hypot(this.me.x - p.x, this.me.y - p.y) < p.a + 10) this.hurtMe(p.dmg * PVP_SCALE, p.own);
+    else if (this.pvp && Math.hypot(this.me.x - p.x, this.me.y - p.y) < p.a + 10) this.pvpHit('w' + p.own, 0.25, p.dmg, p.own);
   }
   updateProjs(dt) {
     const m = this.me;
     for (const p of this.projs) {
       p.age += dt; p.life -= dt; p.rot += dt * 14;
-      if (p.life <= 0 || p.pierce <= 0) continue;
+      if (p.pierce <= 0) continue;
+      if (p.life <= 0) { this.onExpire(p); continue; }
       const hostileToMe = this.pvp && !p.mine && !m.dead;
+      if (p.k === 'flask' || p.k === 'meteor') { p.x += p.vx * dt; p.y += p.vy * dt; continue; }
+      if (p.k === 'spike') {
+        if (!p.fired && p.age >= p.g) {
+          p.fired = true;
+          if (p.mine) this.query(p.x, p.y, p.r, e => { this.hitEnemy(e, p.dmg, 0, -60, true); });
+          if (hostileToMe && Math.hypot(m.x - p.x, m.y - p.y) < p.r + 10) this.pvpHit('s' + p.own, 0.3, p.dmg, p.own);
+        }
+        continue;
+      }
+      if (p.k === 'tornado') {
+        if (p.base === undefined) p.base = Math.atan2(p.vy, p.vx);
+        const ang = p.base + Math.sin(p.age * 1.7 + p.a) * 1.4, sp = Math.hypot(p.vx, p.vy);
+        p.x += Math.cos(ang) * sp * dt; p.y += Math.sin(ang) * sp * dt;
+        if (!p.ht) p.ht = new Map();
+        if (p.mine) this.query(p.x, p.y, p.r, e => {
+          if (this.time - (p.ht.get(e.id) || -9) < 0.4) return;
+          p.ht.set(e.id, this.time);
+          const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+          this.hitEnemy(e, p.dmg, dx / d * 160, dy / d * 160, true);
+        });
+        if (hostileToMe && Math.hypot(m.x - p.x, m.y - p.y) < p.r + 10) this.pvpHit('t' + p.own, 0.45, p.dmg, p.own);
+        continue;
+      }
+      if (p.k === 'missile') {
+        p.tt = (p.tt || 0) - dt;
+        if (p.tt <= 0) {
+          p.tt = 0.15; let best = null, bd = 1e9;
+          this.query(p.x, p.y, 450, e => { const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; best = e; } });
+          if (hostileToMe) { const d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd) { bd = d; best = m; } }
+          p.tgt = best ? { x: best.x, y: best.y } : null;
+        }
+        const sp = Math.min(560, Math.hypot(p.vx, p.vy) + 700 * dt);
+        let ang = Math.atan2(p.vy, p.vx);
+        if (p.tgt && p.age > 0.15) {
+          const want = Math.atan2(p.tgt.y - p.y, p.tgt.x - p.x); let d = want - ang;
+          while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+          ang += clamp(d, -7 * dt, 7 * dt);
+        }
+        p.vx = Math.cos(ang) * sp; p.vy = Math.sin(ang) * sp;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (Math.random() < 0.5) this.parts.push({ kind: 'dot', x: p.x, y: p.y, vx: rnd(-20, 20), vy: rnd(-20, 20), life: 0.3, max: 0.3, c: '#ffb04f', s: 3 });
+        let boom = false;
+        this.query(p.x, p.y, p.r, () => (boom = true));
+        if (hostileToMe && Math.hypot(m.x - p.x, m.y - p.y) < p.r + 12) boom = true;
+        if (boom) this.blast(p, p.a, '#ffa24f');
+        continue;
+      }
       if (p.k === 'mine') {
         if (p.age > 0.4) {
           let trig = false;
@@ -536,7 +669,7 @@ class Game {
           if (p.hit.has(e.id)) return; p.hit.add(e.id);
           if (p.mine) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; this.hitEnemy(e, p.dmg, dx / d * 280, dy / d * 280, true); }
         });
-        if (hostileToMe && !p.hitMe && Math.hypot(m.x - p.x, m.y - p.y) < p.r) { p.hitMe = true; this.hurtMe(p.dmg * PVP_SCALE, p.own); }
+        if (hostileToMe && !p.hitMe && Math.hypot(m.x - p.x, m.y - p.y) < p.r) { p.hitMe = true; this.pvpHit('w' + p.own, 0.25, p.dmg, p.own); }
         continue;
       }
       if (p.k === 'void') {
@@ -545,7 +678,7 @@ class Game {
         if (p.tk <= 0) {
           p.tk = 0.3;
           if (p.mine) this.query(p.x, p.y, p.a, e => { const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1; this.hitEnemy(e, p.dmg, dx / d * 320, dy / d * 320, true); });
-          if (hostileToMe && Math.hypot(m.x - p.x, m.y - p.y) < p.a) this.hurtMe(p.dmg * PVP_SCALE, p.own);
+          if (hostileToMe && Math.hypot(m.x - p.x, m.y - p.y) < p.a) this.pvpHit('w' + p.own, 0.25, p.dmg, p.own);
         }
         continue;
       }
@@ -568,13 +701,13 @@ class Game {
         return p.pierce <= 0;
       });
       if (hostileToMe && !p.hitMe && p.pierce > 0 && Math.hypot(p.x - m.x, p.y - m.y) < p.r + 12) {
-        p.hitMe = true; p.pierce--; this.hurtMe(p.dmg * PVP_SCALE, p.own);
+        p.hitMe = true; p.pierce--; this.pvpHit('w' + p.own, 0.25, p.dmg, p.own);
       }
     }
     this.projs = this.projs.filter(p => p.life > 0 && p.pierce > 0);
   }
-  addZone(z, own, mine) {
-    this.zones.push({ x: z[0], y: z[1], r: z[2], life: z[3], max: z[3], dmg: z[4], tick: z[5], tk: 0, own, mine, seed: Math.random() * 100 });
+  addZone(z, own, mine, kind) {
+    this.zones.push({ x: z[0], y: z[1], r: z[2], life: z[3], max: z[3], dmg: z[4], tick: z[5], tk: 0, own, mine, kind: kind || 'fire', seed: Math.random() * 100 });
     if (this.zones.length > 120) this.zones.splice(0, this.zones.length - 120);
   }
   updateZones(dt) {
@@ -591,21 +724,21 @@ class Game {
   onRemoteFire(d) {
     if (d.o === this.myId) return;
     const m = this.me, hostile = this.pvp && !m.dead;
-    for (const a of d.p || []) this.projs.push({ k: a[0], mine: false, own: d.o, x: a[1], y: a[2], vx: a[3], vy: a[4], dmg: a[5], pierce: a[6], r: a[7], life: a[8], g: a[9], a: a[10] || 0, rot: 0, age: 0, hit: new Set() });
+    for (const a of d.p || []) this.projs.push({ k: a[0], mine: false, own: d.o, x: a[1], y: a[2], vx: a[3], vy: a[4], dmg: a[5], pierce: a[6], r: a[7], life: a[8], max: a[8], g: a[9], a: a[10] || 0, rot: 0, age: 0, hit: new Set() });
     for (const z of d.z || []) {
       this.strikes.push({ x: z[0], y: z[1], r: z[2], life: 0.35, seed: Math.random() * 1000 });
-      if (hostile && Math.hypot(z[0] - m.x, z[1] - m.y) < z[2] + 12) this.hurtMe(z[3] * PVP_SCALE, d.o);
+      if (hostile && Math.hypot(z[0] - m.x, z[1] - m.y) < z[2] + 12) this.pvpHit('w' + d.o, 0.25, z[3], d.o);
     }
-    for (const z of d.zn || []) this.addZone(z, d.o, false);
+    for (const z of d.zn || []) this.addZone(z, d.o, false, 'fire');
     for (const c of d.ch || []) {
       const pts = c.slice(1);
       this.chains.push({ pts, life: 0.28, col: this.pvp ? '#ff7ad9' : '#6ff7ff' });
-      if (hostile) for (let i = 2; i + 1 < pts.length; i += 2) if (Math.hypot(pts[i] - m.x, pts[i + 1] - m.y) < 16) { this.hurtMe(c[0] * PVP_SCALE, d.o); break; }
+      if (hostile) for (let i = 2; i + 1 < pts.length; i += 2) if (Math.hypot(pts[i] - m.x, pts[i + 1] - m.y) < 16) { this.pvpHit('w' + d.o, 0.25, c[0], d.o); break; }
     }
     for (const s of d.sl || []) {
       const [x, y, a, reach, arc, dmg] = s;
       this.slashes.push({ x, y, a, reach, arc, life: 0.25, mine: false });
-      if (hostile && Math.hypot(m.x - x, m.y - y) < reach + 10 && (arc >= TAU - 0.01 || angDiff(Math.atan2(m.y - y, m.x - x), a) <= arc / 2)) this.hurtMe(dmg * PVP_SCALE, d.o);
+      if (hostile && Math.hypot(m.x - x, m.y - y) < reach + 10 && (arc >= TAU - 0.01 || angDiff(Math.atan2(m.y - y, m.x - x), a) <= arc / 2)) this.pvpHit('w' + d.o, 0.25, dmg, d.o);
     }
   }
 
@@ -628,7 +761,7 @@ class Game {
     if (k === 1) { m.hp = Math.min(this.S.mh, m.hp + this.S.mh * 0.35); this.num(m.x, m.y - 26, '+HP', '#5dff8a'); return; }
     if (k === 2) { this.openChest(); return; }
     m.xp += v; sfx('gem');
-    while (m.xp >= m.next) { m.xp -= m.next; m.lv++; m.next = xpNext(m.lv); this.pending++; sfx('level'); this.burst(m.x, m.y, '#ffd23e', 24, 260); }
+    while (m.xp >= m.next) { m.xp -= m.next; m.lv++; m.next = xpNext(m.lv); this.pending++; if (m.lv % 5 === 0) m.rerolls++; sfx('level'); this.burst(m.x, m.y, '#ffd23e', 24, 260); }
     if (this.pending && !this.choosing) this.openChoice();
   }
   evoEligible() {
@@ -643,6 +776,7 @@ class Game {
   }
   openChest() {
     const el = this.evoEligible();
+    this.me.rerolls++;
     this.burst(this.me.x, this.me.y, '#ffd23e', 30, 300);
     if (el.length) this.evolve(el[Math.floor(Math.random() * el.length)]);
     else { this.banner = { text: '보물 상자!', sub: '추가 강화 1회', life: 2.2, col: '#ffd23e' }; this.pending++; if (!this.choosing) this.openChoice(); }
@@ -663,8 +797,16 @@ class Game {
     if (!out.length) out.push({ type: 'heal' });
     return out;
   }
-  openChoice() {
-    this.options = this.buildOptions(); this.choosing = true; this.chooseT = 6;
+  reroll() {
+    if (!this.choosing || this.me.rerolls <= 0) return;
+    this.me.rerolls--; sfx('gem');
+    this.openChoice(true);
+  }
+  openChoice(keepTimer) {
+    const m = this.me;
+    this.options = this.buildOptions(); this.choosing = true; if (!keepTimer) this.chooseT = 6;
+    const rb = document.getElementById('btnReroll');
+    rb.textContent = `🎲 다시 뽑기 (${this.me.rerolls})  [R]`; rb.disabled = this.me.rerolls <= 0;
     const box = document.getElementById('cards'); box.innerHTML = '';
     this.options.forEach((o, i) => {
       const d = document.createElement('div'); d.className = 'card';
@@ -673,18 +815,21 @@ class Game {
         const W = WEAPONS[o.k]; d.classList.add('evo');
         icon = W.icon; name = W.evo; color = W.color; lv = '★ 진화!'; desc = `${W.name} + ${PASSIVES[W.pair].name}<br>${W.desc[5]}`;
       } else if (o.type === 'w') {
-        const W = WEAPONS[o.k]; icon = W.icon; name = W.name; color = W.color; lv = o.l === 1 ? '새 무기!' : `Lv ${o.l}`;
-        desc = W.desc[o.l - 1] + `<div class="recipe">진화: Lv5 + ${PASSIVES[W.pair].icon} ${PASSIVES[W.pair].name} → ${W.evo}</div>`;
+        const W = WEAPONS[o.k], P = PASSIVES[W.pair], has = !!m.passives[W.pair]; icon = W.icon; name = W.name; color = W.color; lv = o.l === 1 ? '새 무기!' : `Lv ${o.l}`;
+        desc = W.desc[o.l - 1] + `<div class="recipe ${has ? 'ok' : ''}"><span class="chip">${P.icon} ${P.name}</span> ${has ? '✔ 보유 중' : '✖ 필요'} → <b>${W.evo}</b>${o.l === MAX_LV && has ? '<br>★ 이걸 고르면 다음 레벨업에 진화 가능!' : ''}</div>`;
       } else if (o.type === 'p') {
         const P = PASSIVES[o.k]; icon = P.icon; name = P.name; color = '#ffd23e'; lv = o.l === 1 ? '새 능력!' : `Lv ${o.l}`; desc = P.desc;
-        const evos = Object.keys(WEAPONS).filter(w => WEAPONS[w].pair === o.k).map(w => WEAPONS[w].evo);
-        desc += `<div class="recipe">진화 재료: ${evos.join(', ')}</div>`;
+        const mineW = Object.keys(WEAPONS).filter(w => WEAPONS[w].pair === o.k && m.weapons[w] && m.weapons[w] < 6);
+        const others = Object.keys(WEAPONS).filter(w => WEAPONS[w].pair === o.k && !m.weapons[w]);
+        if (mineW.length && o.l === 1) d.classList.add('key');
+        desc += mineW.length ? `<div class="recipe key">🔑 내 무기 진화 재료!<br>${mineW.map(w => `${WEAPONS[w].icon} ${WEAPONS[w].name} (Lv${m.weapons[w]}/5) → <b>${WEAPONS[w].evo}</b>`).join('<br>')}</div>` : '';
+        if (others.length) desc += `<div class="recipe">진화 재료: ${others.map(w => WEAPONS[w].evo).join(', ')}</div>`;
       } else { icon = '♥'; name = '회복'; color = '#ff4f5a'; lv = ''; desc = '체력을 모두 회복'; }
       d.innerHTML = `<span class="key">${i + 1}</span><div class="top"><div class="ic" style="color:${color}">${icon}</div><div><div class="nm">${name}</div><div class="lv">${lv}</div></div></div><div class="ds">${desc}</div>`;
       d.onclick = () => this.choose(i);
       box.appendChild(d);
     });
-    document.getElementById('lvTimer').textContent = this.solo ? '' : '(6초 · 선택 중 무적)';
+    document.getElementById('lvTimer').textContent = this.solo ? '' : '(선택 중 무적 · 이동 불가)';
     document.getElementById('lvl').classList.remove('hidden');
   }
   choose(i) {
@@ -723,7 +868,7 @@ class Game {
       x = p.x + Math.cos(a) * d; y = p.y + Math.sin(a) * d;
     }
     const def = ENEMIES[type], np = 1 + this.remotes.size;
-    const hp = def.hp * (1 + this.elapsed / 150) * (def.boss || def.elite ? 0.6 + 0.4 * np : 0.75 + 0.25 * np);
+    const hp = def.hp * 1.12 * (1 + this.elapsed / 135) * (def.boss || def.elite ? 0.6 + 0.4 * np : 0.75 + 0.25 * np);
     const e = { id: this.nextEid++, type, x, y, hp, mhp: hp, kx: 0, ky: 0, tgt: null, tgtT: 0, flash: 0 };
     this.enemies.set(e.id, e);
     if (def.boss) { this.boss = e.id; sfx('boss'); }
@@ -732,8 +877,8 @@ class Game {
   hostUpdate(dt) {
     const t = this.elapsed, pl = this.alivePlayers(), np = 1 + this.remotes.size;
     if (pl.length) {
-      const target = Math.min(MAX_ENEMIES, (14 + t * 0.8) * (0.7 + 0.3 * np));
-      this.spawnAcc += dt * (2.5 + t * 0.05) * (0.7 + 0.3 * np);
+      const target = Math.min(MAX_ENEMIES, (16 + t * 0.9) * (0.7 + 0.3 * np));
+      this.spawnAcc += dt * (2.8 + t * 0.058) * (0.7 + 0.3 * np);
       while (this.spawnAcc >= 1) { this.spawnAcc--; if (this.enemies.size < target) this.spawnEnemy(this.pickType(t), pl); }
       if (t >= this.nextSwarm) {
         this.nextSwarm += 70;
@@ -826,7 +971,7 @@ class Game {
   }
   pushRemote(id, s) {
     let r = this.remotes.get(id);
-    if (!r) { r = { id, buf: [], s, x: s.x, y: s.y, oa: 0, walk: 0 }; this.remotes.set(id, r); }
+    if (!r) { r = { id, buf: [], s, x: s.x, y: s.y, oa: 0, la: 0, walk: 0 }; this.remotes.set(id, r); }
     r.buf.push({ t: performance.now(), s }); if (r.buf.length > 30) r.buf.shift();
     this.names[id] = s.n; this.colors[id] = s.c;
     if (!this.sc[id]) this.sc[id] = { k: 0, p: 0, d: 0 };
@@ -845,6 +990,7 @@ class Game {
       }
       r.s = s; r.x = s.x; r.y = s.y;
       if (s.w.orbit) r.oa += WEAPONS.orbit.s(s.w.orbit).rot * dt;
+      if (s.w.laser) r.la += WEAPONS.laser.s(s.w.laser).rot * dt;
       if (s.mv) r.walk += dt * 10;
     }
   }
@@ -960,12 +1106,18 @@ class Game {
       const a = clamp(zn.life / 0.5, 0, 1) * clamp((zn.max - zn.life) / 0.15, 0, 1);
       const fl = 1 + Math.sin(this.time * 18 + zn.seed) * 0.08;
       const g = c.createRadialGradient(zn.x, zn.y, 2, zn.x, zn.y, zn.r * fl);
-      const hot = this.pvp && !zn.mine;
-      g.addColorStop(0, hot ? `rgba(255,120,200,${0.55 * a})` : `rgba(255,220,120,${0.6 * a})`);
-      g.addColorStop(0.5, hot ? `rgba(220,40,120,${0.4 * a})` : `rgba(255,90,20,${0.45 * a})`);
-      g.addColorStop(1, 'rgba(120,20,0,0)');
+      const hot = this.pvp && !zn.mine, poison = zn.kind === 'poison';
+      if (poison) {
+        g.addColorStop(0, hot ? `rgba(255,120,220,${0.45 * a})` : `rgba(170,255,90,${0.45 * a})`);
+        g.addColorStop(0.7, hot ? `rgba(180,40,150,${0.35 * a})` : `rgba(60,170,40,${0.35 * a})`);
+        g.addColorStop(1, 'rgba(20,60,10,0)');
+      } else {
+        g.addColorStop(0, hot ? `rgba(255,120,200,${0.55 * a})` : `rgba(255,220,120,${0.6 * a})`);
+        g.addColorStop(0.5, hot ? `rgba(220,40,120,${0.4 * a})` : `rgba(255,90,20,${0.45 * a})`);
+        g.addColorStop(1, 'rgba(120,20,0,0)');
+      }
       c.fillStyle = g; c.beginPath(); c.arc(zn.x, zn.y, zn.r * fl, 0, TAU); c.fill();
-      if (Math.random() < 0.08) this.parts.push({ kind: 'spark', x: zn.x + rnd(-zn.r, zn.r) * 0.6, y: zn.y + rnd(-zn.r, zn.r) * 0.4, vx: rnd(-10, 10), vy: rnd(-90, -40), life: 0.4, max: 0.4, c: '#ffb04f', s: 2 });
+      if (Math.random() < (poison ? 0.12 : 0.08)) this.parts.push({ kind: poison ? 'dot' : 'spark', x: zn.x + rnd(-zn.r, zn.r) * 0.6, y: zn.y + rnd(-zn.r, zn.r) * 0.4, vx: rnd(-10, 10), vy: rnd(-90, -40) * (poison ? 0.4 : 1), life: 0.4, max: 0.4, c: poison ? '#b8ff6a' : '#ffb04f', s: poison ? 3 : 2 });
     }
 
     // gems
@@ -1063,6 +1215,20 @@ class Game {
     };
     if (!m.dead && m.weapons.orbit) drawOrbit(m.x, m.y, m.weapons.orbit, m.oa, this.S.area, m.weapons.orbit === 6 ? '#fff4b0' : '#ffd23e');
     for (const r of this.remotes.values()) if (r.s && !r.s.d && r.s.w.orbit) drawOrbit(r.x, r.y, r.s.w.orbit, r.oa, r.s.ar, this.pvp ? '#ff8a6a' : '#ffd23e');
+    const drawLaser = (x, y, lv, la, ar, hostile) => {
+      const st = WEAPONS.laser.s(lv), len = st.len * ar;
+      for (let i = 0; i < st.n; i++) {
+        const a = la + i * TAU / st.n, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
+        const col = hostile ? '#ff4f6a' : lv === 6 ? `hsl(${(this.time * 200 + i * 90) % 360},100%,65%)` : '#ff4fe0';
+        c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 16; c.lineCap = 'round';
+        c.globalAlpha = 0.35; c.lineWidth = lv === 6 ? 14 : 9; c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+        c.globalAlpha = 1; c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+        c.fillStyle = col; c.beginPath(); c.arc(ex, ey, 5, 0, TAU); c.fill();
+      }
+      c.shadowBlur = 0; c.lineCap = 'butt';
+    };
+    if (!m.dead && m.weapons.laser && !this.frozen()) drawLaser(m.x, m.y, m.weapons.laser, m.la, this.S.area, false);
+    for (const r of this.remotes.values()) if (r.s && !r.s.d && !r.s.iv && r.s.w.laser) drawLaser(r.x, r.y, r.s.w.laser, r.la, r.s.ar, this.pvp);
 
     // projectiles
     for (const p of this.projs) {
@@ -1091,6 +1257,38 @@ class Game {
         c.fillStyle = '#6b4a2e'; c.fillRect(-2, -14, 4, 28);
         c.fillStyle = hostile ? '#ff6a6a' : '#ff8a3e'; c.shadowColor = c.fillStyle; c.shadowBlur = 10;
         c.beginPath(); c.moveTo(2, -14); c.quadraticCurveTo(16, -10, 14, 2); c.lineTo(2, -2); c.closePath(); c.fill();
+      } else if (p.k === 'missile') {
+        c.rotate(Math.atan2(p.vy, p.vx));
+        c.fillStyle = hostile ? '#ff6a8a' : '#ffd0a0'; c.fillRect(-7, -3, 12, 6);
+        c.fillStyle = hostile ? '#ff2a5a' : '#ffa24f'; c.beginPath(); c.moveTo(5, -3); c.lineTo(10, 0); c.lineTo(5, 3); c.fill();
+        c.fillStyle = '#fff6a0'; c.shadowColor = '#ffa24f'; c.shadowBlur = 10; c.beginPath(); c.arc(-8, 0, 3, 0, TAU); c.fill();
+      } else if (p.k === 'flask') {
+        const t = clamp(p.age / p.max, 0, 1); c.translate(0, -Math.sin(t * Math.PI) * 50); c.rotate(p.rot * 0.7);
+        c.fillStyle = hostile ? '#ff7ad9' : '#8dff4f'; c.shadowColor = c.fillStyle; c.shadowBlur = 10;
+        c.beginPath(); c.arc(0, 2, 6, 0, TAU); c.fill(); c.fillStyle = '#ddd'; c.fillRect(-2, -8, 4, 6);
+      } else if (p.k === 'meteor') {
+        const t = clamp(p.life / p.max, 0, 1);
+        c.strokeStyle = hostile ? '#ff4fd0' : '#ff7b3e'; c.lineWidth = 2; c.setLineDash([6, 5]); c.globalAlpha = 0.5 + (1 - t) * 0.5;
+        c.beginPath(); c.arc(0, 0, p.a, 0, TAU); c.stroke(); c.setLineDash([]);
+        c.fillStyle = hostile ? 'rgba(255,80,200,0.12)' : 'rgba(255,120,60,0.12)'; c.beginPath(); c.arc(0, 0, p.a * (1 - t), 0, TAU); c.fill();
+        c.globalAlpha = 1;
+        const fy = -t * 380, fx = t * 140;
+        c.shadowColor = '#ff7b3e'; c.shadowBlur = 24; c.fillStyle = '#ffcf8a';
+        c.beginPath(); c.arc(fx, fy, 12, 0, TAU); c.fill();
+        c.strokeStyle = 'rgba(255,140,60,0.6)'; c.lineWidth = 10; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + 40, fy - 100); c.stroke();
+      } else if (p.k === 'spike') {
+        if (p.fired) {
+          const t = clamp((p.age - p.g) / 0.3, 0, 1), h = Math.sin(t * Math.PI) * p.r * 1.4;
+          c.fillStyle = hostile ? '#ff7ad9' : '#5fdf8a'; c.shadowColor = c.fillStyle; c.shadowBlur = 8;
+          for (const [ox, sc] of [[-7, 0.7], [0, 1], [7, 0.75]]) { c.beginPath(); c.moveTo(ox - 5, 4); c.lineTo(ox, 4 - h * sc); c.lineTo(ox + 5, 4); c.closePath(); c.fill(); }
+        } else { c.fillStyle = 'rgba(90,60,40,0.6)'; c.beginPath(); c.ellipse(0, 4, 8, 3, 0, 0, TAU); c.fill(); }
+      } else if (p.k === 'tornado') {
+        const col = hostile ? '255,120,200' : '180,240,255';
+        for (let i = 0; i < 5; i++) {
+          const yy = 6 - i * p.r * 0.35, rx = p.r * (0.35 + i * 0.18), sp = this.time * 12 + i;
+          c.strokeStyle = `rgba(${col},${0.25 + i * 0.12})`; c.lineWidth = 3;
+          c.beginPath(); c.ellipse(Math.sin(sp) * 3, yy, rx, rx * 0.3, 0, sp, sp + 4.5); c.stroke();
+        }
       } else if (p.k === 'boom') {
         c.rotate(p.rot * 1.4); const s = p.r;
         c.fillStyle = hostile ? '#ffc0e8' : '#d8f6ff'; c.shadowColor = hostile ? '#ff6ac0' : '#7fd4ff'; c.shadowBlur = 14;
@@ -1236,6 +1434,12 @@ class Game {
     c.fillStyle = '#fff'; c.shadowColor = s.color; c.shadowBlur = 6;
     c.fillRect(face * 2 - 3 + face, -8, 2, 2); c.fillRect(face * 2 + 1 + face, -8, 2, 2); c.shadowBlur = 0;
     c.restore(); c.globalAlpha = 1;
+    if (s.iv) {
+      const pul = 0.5 + Math.sin(this.time * 8) * 0.5;
+      c.strokeStyle = `rgba(160,220,255,${0.5 + pul * 0.4})`; c.lineWidth = 2; c.fillStyle = 'rgba(120,200,255,0.12)';
+      c.beginPath(); c.arc(s.x, s.y - 2, 22, 0, TAU); c.fill(); c.stroke();
+      c.font = 'bold 9px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#bfe6ff'; c.fillText('무적 · 이동불가', s.x, s.y + 34);
+    }
     const w = 30, hpf = clamp(s.hp / s.mh, 0, 1);
     c.fillStyle = '#000a'; c.fillRect(s.x - w / 2 - 1, s.y + 17, w + 2, 5);
     c.fillStyle = hpf > 0.35 ? '#ff4f6a' : '#ff2a2a'; c.fillRect(s.x - w / 2, s.y + 18, w * hpf, 3);
@@ -1273,16 +1477,35 @@ class Game {
     c.font = 'bold 11px system-ui, sans-serif'; c.fillStyle = '#fff'; c.fillText(`HP ${Math.ceil(m.hp)} / ${S.mh}`, 18, 30);
     // inventory
     let x = 12;
-    const slot = (icon, lv, col, y, evo) => {
-      c.fillStyle = evo ? '#3a2a08cc' : '#0009'; c.fillRect(x, y, 26, 26);
-      c.strokeStyle = evo ? '#ffd23e' : col; c.lineWidth = evo ? 2 : 1; c.strokeRect(x + 0.5, y + 0.5, 25, 25);
-      c.fillStyle = col; c.font = '15px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(icon, x + 13, y + 18);
-      c.font = 'bold 9px system-ui, sans-serif'; c.fillStyle = evo ? '#ffd23e' : '#fff'; c.fillText(evo ? '★' : lv, x + 21, y + 24);
-      x += 29;
+    const pulse = 0.5 + Math.sin(this.time * 6) * 0.5;
+    const slot = (icon, lv, col, y, evo, ready, badge, badgeOk) => {
+      c.fillStyle = evo ? '#3a2a08cc' : ready ? `rgba(90,70,10,${0.6 + pulse * 0.3})` : '#0009'; c.fillRect(x, y, 30, 30);
+      if (ready) { c.shadowColor = '#ffd23e'; c.shadowBlur = 10 + pulse * 12; }
+      c.strokeStyle = evo || ready ? '#ffd23e' : col; c.lineWidth = evo || ready ? 2 : 1; c.strokeRect(x + 0.5, y + 0.5, 29, 29); c.shadowBlur = 0;
+      c.fillStyle = col; c.font = '16px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(icon, x + 15, y + 21);
+      c.font = 'bold 9px system-ui, sans-serif'; c.fillStyle = evo ? '#ffd23e' : '#fff'; c.fillText(evo ? '★' : lv, x + 25, y + 28);
+      if (badge) {
+        c.fillStyle = badgeOk ? '#1f6b34' : '#2a2433'; c.beginPath(); c.arc(x + 27, y + 3, 7.5, 0, TAU); c.fill();
+        c.strokeStyle = badgeOk ? '#5dff8a' : '#6d6080'; c.lineWidth = 1.5; c.stroke();
+        c.font = '9px system-ui, sans-serif'; c.fillStyle = badgeOk ? '#fff' : '#9a8daf'; c.fillText(badge, x + 27, y + 6.5);
+      }
+      if (ready) { c.font = 'bold 9px system-ui, sans-serif'; c.fillStyle = '#ffd23e'; c.fillText('진화!', x + 15, y - 3); }
+      x += 34;
     };
-    for (const k in m.weapons) slot(WEAPONS[k].icon, m.weapons[k], WEAPONS[k].color, 40, m.weapons[k] === 6);
+    let anyReady = false;
+    for (const k in m.weapons) {
+      const lv = m.weapons[k], W = WEAPONS[k], has = !!m.passives[W.pair], ready = lv === MAX_LV && has;
+      anyReady = anyReady || ready;
+      slot(W.icon, lv, W.color, 52, lv === 6, ready, lv === 6 ? null : PASSIVES[W.pair].icon, has);
+    }
     x = 12;
-    for (const k in m.passives) slot(PASSIVES[k].icon, m.passives[k], '#ffd23e', 70, false);
+    for (const k in m.passives) {
+      const keyFor = Object.keys(m.weapons).some(w => m.weapons[w] < 6 && WEAPONS[w].pair === k);
+      slot(PASSIVES[k].icon, m.passives[k], '#ffd23e', 90, false, false, keyFor ? '🔑' : null, true);
+    }
+    c.textAlign = 'left'; c.font = '11px system-ui, sans-serif'; c.fillStyle = '#a99bbd';
+    c.fillText(`🎲 리롤 ${m.rerolls}  ·  Tab: 진화 도감`, 12, 136);
+    if (anyReady) { c.font = 'bold 12px system-ui, sans-serif'; c.fillStyle = `rgba(255,210,62,${0.6 + pulse * 0.4})`; c.fillText('★ 진화 준비 완료! 다음 레벨업 · 보물 상자에서 진화', 12, 154); }
     // scoreboard
     if (!this.solo) {
       const ids = Object.keys(this.sc).sort((a, b) => (this.sc[b].k + this.sc[b].p * 25) - (this.sc[a].k + this.sc[a].p * 25));
@@ -1323,6 +1546,29 @@ class Game {
       c.fillStyle = '#ffffff55'; c.beginPath(); c.arc(t.sx + dx * k, t.sy + dy * k, 20, 0, TAU); c.fill();
     }
   }
+}
+
+// ================= evolution book =================
+let bookOpen = false;
+function toggleBook() {
+  bookOpen = !bookOpen;
+  const el = document.getElementById('book');
+  if (!bookOpen) { el.classList.add('hidden'); return; }
+  const m = game ? game.me : null;
+  const rows = Object.keys(WEAPONS).map(k => {
+    const W = WEAPONS[k], P = PASSIVES[W.pair];
+    const wl = m ? (m.weapons[k] || 0) : 0, pl = m ? (m.passives[W.pair] || 0) : 0;
+    let st = '', cls = '';
+    if (m) {
+      if (wl === 6) { st = '진화 완료'; cls = 'done'; }
+      else if (wl === MAX_LV && pl) { st = '★ 진화 가능!'; cls = 'ready'; }
+      else st = `${wl ? 'Lv' + wl + '/5' : '미보유'} · ${pl ? '재료 ✔' : '재료 ✖'}`;
+    }
+    return `<tr class="${cls}"><td><span style="color:${W.color}">${W.icon}</span> ${W.name}${m && wl ? ` <small>Lv${Math.min(wl, 5)}</small>` : ''}</td>
+      <td class="${m ? (pl ? 'ok' : 'no') : ''}">${P.icon} ${P.name}</td><td>→ <b>${W.evo}</b></td><td class="st">${st}</td></tr>`;
+  }).join('');
+  document.getElementById('bookBody').innerHTML = `<table><tr><th>무기 (Lv5)</th><th>+ 필요 능력</th><th>진화</th><th>${m ? '내 상태' : ''}</th></tr>${rows}</table>`;
+  el.classList.remove('hidden');
 }
 
 // ================= main loop =================
@@ -1399,6 +1645,8 @@ $('btnJoin').onclick = () => {
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
 $('btnLeave').onclick = backToMenu;
+$('btnBook').onclick = toggleBook; $('btnBook2').onclick = toggleBook; $('btnBookClose').onclick = toggleBook;
+$('btnReroll').onclick = () => game && game.reroll();
 $('btnAgain').onclick = backToMenu;
 $('btnCopy').onclick = () => {
   const pq = params.get('peer');

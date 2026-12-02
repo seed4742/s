@@ -31,11 +31,13 @@
     </div>
     <p id="status"></p>
 
+    <button id="btnBook2" class="ghost">📖 진화 도감 보기</button>
     <div class="help">
       <div><b>WASD / 방향키</b> 이동 (모바일: 화면 드래그)</div>
       <div>공격은 <b>자동</b> · 보석을 모아 레벨업</div>
       <div>레벨업 시 <b>1 · 2 · 3</b> 키 또는 클릭으로 선택</div>
       <div><b>진화</b>: 무기 Lv5 + 짝 능력 보유 → 레벨업 카드 · 보물 상자로 진화</div>
+      <div><b>R</b> 레벨업 카드 다시 뽑기 · <b>Tab</b> 진화 도감 · 무적 중엔 이동·공격 불가</div>
       <div class="hl">PVP: 내 무기가 다른 플레이어에게도 들어감 · 처치 시 PK +1</div>
     </div>
   </div>
@@ -45,6 +47,7 @@
   <div class="lvpanel">
     <h2>LEVEL UP!</h2>
     <div id="cards"></div>
+    <button id="btnReroll" class="reroll">🎲 다시 뽑기</button>
     <p class="tip">1 · 2 · 3 키 또는 클릭 <span id="lvTimer"></span></p>
   </div>
 </div>
@@ -57,9 +60,19 @@
   </div>
 </div>
 
+<div id="book" class="overlay light hidden">
+  <div class="panel wide">
+    <h2>진화 도감</h2>
+    <p class="sub">무기를 Lv5로 올리고 짝 능력을 가지고 있으면 레벨업 카드나 보물 상자로 진화합니다.</p>
+    <div id="bookBody"></div>
+    <button id="btnBookClose" class="primary">닫기 (Tab / Esc)</button>
+  </div>
+</div>
+
 <div id="hudBot">
   <button id="btnLeave">나가기</button>
   <span id="roomInfo"></span>
+  <button id="btnBook">📖 도감 (Tab)</button>
   <button id="btnCopy" hidden>초대 링크 복사</button>
 </div>
 

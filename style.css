@@ -62,3 +62,21 @@ button.primary { width: 100%; margin-top: 18px; background: linear-gradient(90de
   box-shadow: 0 0 24px #ffd23e66; animation: evoGlow 1.2s ease-in-out infinite alternate; }
 .card.evo .lv { color: #fff2a0; font-weight: 800; }
 @keyframes evoGlow { from { box-shadow: 0 0 14px #ffd23e44; } to { box-shadow: 0 0 32px #ffd23eaa; } }
+.card .chip { display: inline-block; padding: 1px 6px; border-radius: 6px; background: #2a2433; border: 1px solid #6d6080; color: #ece6f5; }
+.card .recipe.ok { color: #7dffa0; }
+.card .recipe.ok .chip { background: #1f4a2c; border-color: #5dff8a; }
+.card .recipe.key { color: #ffe27a; border-top-color: #ffd23e88; font-weight: 600; }
+.card.key { border-color: #ffd23e; box-shadow: 0 0 16px #ffd23e44; }
+button.reroll { margin-top: 14px; background: #2b2140; border-color: #ffd23e88; color: #ffe9a0; }
+button.reroll:disabled { opacity: .4; }
+button.ghost { width: 100%; margin-top: 10px; background: transparent; }
+.panel.wide { max-width: 760px; }
+#bookBody { overflow-x: auto; }
+#bookBody table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#bookBody th { text-align: left; color: #a99bbd; font-weight: 600; padding: 6px; border-bottom: 1px solid #3d3050; white-space: nowrap; }
+#bookBody td { padding: 6px; border-bottom: 1px solid #241b30; white-space: nowrap; }
+#bookBody td.ok { color: #7dffa0; } #bookBody td.no { color: #8a7d9c; }
+#bookBody td.st { color: #a99bbd; font-size: 12px; }
+#bookBody tr.ready td { background: rgba(255,210,62,.12); } #bookBody tr.ready td.st { color: #ffd23e; font-weight: 700; }
+#bookBody tr.done td.st { color: #ffd23e; }
+#bookBody small { color: #ffd23e; }
