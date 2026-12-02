@@ -57,3 +57,8 @@ button.primary { width: 100%; margin-top: 18px; background: linear-gradient(90de
 #roomInfo { font-size: 14px; color: #ff8fb5; font-weight: 700; letter-spacing: 1px; text-shadow: 0 0 6px #000; }
 
 @media (max-width: 420px) { .panel { padding: 18px; } h1 { font-size: 32px; } .card { padding: 12px; } }
+.card .recipe { margin-top: 8px; font-size: 11px; color: #a99bbd; border-top: 1px dashed #3d3050; padding-top: 6px; }
+.card.evo { border: 2px solid #ffd23e; background: linear-gradient(160deg, rgba(70,50,10,.95), rgba(30,16,40,.96));
+  box-shadow: 0 0 24px #ffd23e66; animation: evoGlow 1.2s ease-in-out infinite alternate; }
+.card.evo .lv { color: #fff2a0; font-weight: 800; }
+@keyframes evoGlow { from { box-shadow: 0 0 14px #ffd23e44; } to { box-shadow: 0 0 32px #ffd23eaa; } }
