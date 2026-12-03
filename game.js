@@ -492,7 +492,7 @@ class Game {
     m.hook = { st: 0, x: h.x, y: h.y };
     m.hookCd = HOOK_CD * this.S.cd;
   }
-  frozen() { return this.me.invuln > 0 || (this.choosing && !this.solo); }
+  frozen() { return false; } // 무적 중에도 이동·공격 가능
   pvpHit(key, cd, dmg, by) {
     const m = this.me;
     if (this.time - (m.pvpHits.get(key) || -99) < cd) return;
@@ -960,7 +960,7 @@ class Game {
       d.onclick = () => this.choose(i);
       box.appendChild(d);
     });
-    document.getElementById('lvTimer').textContent = this.solo ? '' : '(선택 중 무적 · 이동 불가)';
+    document.getElementById('lvTimer').textContent = this.solo ? '' : '(선택 중 무적)';
     document.getElementById('lvl').classList.remove('hidden');
   }
   choose(i) {
@@ -1598,7 +1598,7 @@ class Game {
       const pul = 0.5 + Math.sin(this.time * 8) * 0.5;
       c.strokeStyle = `rgba(160,220,255,${0.5 + pul * 0.4})`; c.lineWidth = 2; c.fillStyle = 'rgba(120,200,255,0.12)';
       c.beginPath(); c.arc(s.x, s.y - 2, 22, 0, TAU); c.fill(); c.stroke();
-      c.font = 'bold 9px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#bfe6ff'; c.fillText('무적 · 이동불가', s.x, s.y + 34);
+      c.font = 'bold 9px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#bfe6ff'; c.fillText('무적', s.x, s.y + 34);
     }
     const w = 30, hpf = clamp(s.hp / s.mh, 0, 1);
     c.fillStyle = '#000a'; c.fillRect(s.x - w / 2 - 1, s.y + 17, w + 2, 5);
