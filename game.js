@@ -127,17 +127,20 @@ const ENEMIES = [
   { name: 'elite', hp: 650, spd: 72, dmg: 22, r: 26, xp: 25, col: '#ffb02e', elite: true, chest: true },
 ];
 const MAX_ER = 34;
+// grappling hook (shared active skill)
+const HOOK_RANGE = 340, HOOK_SPEED = 1150, ZIP_SPEED = 880, SWING_SPEED = 580, HOOK_CD = 2.2;
 
 function newPlayer(name, color) {
   return { name, color, x: rnd(-60, 60), y: rnd(-60, 60), fx: 1, fy: 0, hp: 100, lv: 1, xp: 0, next: xpNext(1),
     weapons: { bolt: 1 }, passives: {}, cd: {}, oa: 0, la: 0, laserHits: new Map(), auraT: 0, flameT: 0, hurtT: 0, invuln: 1.5, rerolls: 2, dead: false, respawnT: 0,
+    hook: { st: 0, x: 0, y: 0 }, hookCd: 0, fvx: 0, fvy: 0,
     orbitHits: new Map(), pvpHits: new Map(), lastBy: null, lastByT: -99, walk: 0, moving: false, hitFlash: 0,
     healPool: 0, healShown: 0, healShowT: 0 };
 }
 function xpNext(lv) { return Math.floor(3 + lv * 4 + Math.pow(lv, 1.5)); }
 
 // ================= input =================
-const input = { keys: new Set(), touch: null };
+const input = { keys: new Set(), touch: null, mx: 0, my: 0, mouse: false, hookHeld: false, hookPressed: false };
 let game = null;
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
@@ -146,13 +149,23 @@ addEventListener('keydown', e => {
   if (game && game.choosing && e.code === 'KeyR') game.reroll();
   if (e.code === 'Tab') { e.preventDefault(); toggleBook(); }
   if (e.code === 'Escape' && bookOpen) toggleBook();
+  if (e.code === 'Space' && !e.repeat) { input.hookPressed = true; input.hookHeld = true; }
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
-addEventListener('keyup', e => input.keys.delete(e.code));
-addEventListener('blur', () => input.keys.clear());
+addEventListener('keyup', e => { input.keys.delete(e.code); if (e.code === 'Space') input.hookHeld = false; });
+addEventListener('blur', () => { input.keys.clear(); input.hookHeld = false; });
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-canvas.addEventListener('touchstart', e => { const t = e.changedTouches[0]; input.touch = { id: t.identifier, sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY }; e.preventDefault(); }, { passive: false });
+canvas.addEventListener('touchstart', e => {
+  input.mouse = false; document.body.classList.add('touch');
+  const t = e.changedTouches[0];
+  if (!input.touch) input.touch = { id: t.identifier, sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY };
+  e.preventDefault();
+}, { passive: false });
+canvas.addEventListener('mousedown', e => { if (e.button === 0 || e.button === 2) { input.hookPressed = true; input.hookHeld = true; } });
+addEventListener('mouseup', () => { input.hookHeld = false; });
+addEventListener('mousemove', e => { input.mx = e.clientX; input.my = e.clientY; if (e.movementX || e.movementY) input.mouse = true; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('touchmove', e => {
   for (const t of e.changedTouches) if (input.touch && t.identifier === input.touch.id) { input.touch.x = t.clientX; input.touch.y = t.clientY; }
   e.preventDefault();
@@ -233,7 +246,7 @@ class Net {
 }
 
 // ================= game =================
-const emptyFire = () => ({ p: [], z: [], zn: [], ch: [], sl: [] });
+const emptyFire = () => ({ p: [], z: [], zn: [], ch: [], sl: [], gs: [] });
 class Game {
   constructor(o) {
     this.net = o.net; this.isHost = o.isHost; this.myId = o.myId; this.code = o.code;
@@ -298,6 +311,7 @@ class Game {
       if (this.isHost) { this.elapsed += dt; this.hostUpdate(dt); }
       else for (const e of this.enemies.values()) { e.x = lerp(e.x, e.tx, Math.min(1, dt * 12)); e.y = lerp(e.y, e.ty, Math.min(1, dt * 12)); }
       this.buildGrid();
+      this.computeAim();
       this.updateMe(dt);
       this.updateWeapons(dt);
       this.updateProjs(dt);
@@ -310,7 +324,7 @@ class Game {
     // network
     if (this.net) {
       const f = this.fire;
-      if (f.p.length || f.z.length || f.zn.length || f.ch.length || f.sl.length) {
+      if (f.p.length || f.z.length || f.zn.length || f.ch.length || f.sl.length || f.gs.length) {
         const m = { t: 'f', o: this.myId, ...f };
         if (this.isHost) this.net.broadcast(m); else this.net.toHost(m);
       }
@@ -330,7 +344,10 @@ class Game {
     const v = frozen ? { x: 0, y: 0 } : moveVec();
     m.moving = !!(v.x || v.y);
     if (m.moving) { const d = Math.hypot(v.x, v.y); m.fx = v.x / d; m.fy = v.y / d; m.walk += dt * 10; }
-    m.x += v.x * S.spd * dt; m.y += v.y * S.spd * dt;
+    if (frozen) this.releaseHook(false);
+    this.updateHook(dt, frozen);
+    if (m.hook.st !== 2) { m.x += (v.x * S.spd + m.fvx) * dt; m.y += (v.y * S.spd + m.fvy) * dt; }
+    const fdec = Math.exp(-3.5 * dt); m.fvx *= fdec; m.fvy *= fdec;
     m.invuln = Math.max(0, m.invuln - dt); m.hurtT -= dt;
     // regen + lifesteal pool (rate-capped)
     m.healPool = Math.min(m.healPool, S.healCap);
@@ -366,6 +383,115 @@ class Game {
       }
     }
   }
+  computeAim() {
+    const m = this.me, c = this.cam;
+    let ax, ay;
+    if (input.mouse) { ax = (input.mx - innerWidth / 2) / c.z + c.x - m.x; ay = (input.my - innerHeight / 2) / c.z + c.y - m.y; }
+    else { const v = moveVec(); if (v.x || v.y) { ax = v.x; ay = v.y; } else { ax = m.fx; ay = m.fy; } }
+    const d = Math.hypot(ax, ay) || 1; ax /= d; ay /= d;
+    let lock = null, bs = 1e9;
+    const minCos = input.mouse ? 0.95 : 0.75;
+    for (const t of this.targets(m.x, m.y, HOOK_RANGE)) {
+      const tx = t.x - m.x, ty = t.y - m.y, td = Math.hypot(tx, ty) || 1, cos = (tx * ax + ty * ay) / td;
+      if (cos < minCos) continue;
+      const score = td * (2.2 - cos);
+      if (score < bs) { bs = score; lock = t; }
+    }
+    this.aim = { x: ax, y: ay, lock };
+  }
+  hookTargetPos(t) {
+    if (t.e !== undefined) { const e = this.enemies.get(t.e); return e && !e.dead ? e : null; }
+    const r = this.remotes.get(t.p); return r && r.s && !r.s.d ? r : null;
+  }
+  hookDmg(mult) { return (16 + this.me.lv * 1.5) * this.S.dmg * mult; }
+  updateHook(dt, frozen) {
+    const m = this.me, h = m.hook;
+    m.hookCd = Math.max(0, m.hookCd - dt);
+    const pressed = input.hookPressed; input.hookPressed = false;
+    if (pressed && !frozen && !m.dead && h.st === 0 && m.hookCd <= 0 && this.aim) {
+      let dx = this.aim.x, dy = this.aim.y;
+      const L = this.aim.lock;
+      if (L) { const tx = L.x - m.x, ty = L.y - m.y, d = Math.hypot(tx, ty) || 1; dx = tx / d; dy = ty / d; }
+      m.hook = { st: 1, x: m.x, y: m.y, vx: dx * HOOK_SPEED, vy: dy * HOOK_SPEED, dist: 0, tgt: null, t: 0, hits: new Map() };
+      sfx('shoot');
+      return;
+    }
+    if (h.st === 1) {
+      h.x += h.vx * dt; h.y += h.vy * dt; h.dist += HOOK_SPEED * dt;
+      let tgt = null;
+      this.query(h.x, h.y, 10, e => { tgt = { e: e.id, x: e.x, y: e.y }; return true; });
+      if (!tgt && this.pvp) for (const [id, r] of this.remotes) if (r.s && !r.s.d && !r.s.iv && Math.hypot(r.x - h.x, r.y - h.y) < 20) { tgt = { p: id, x: r.x, y: r.y }; break; }
+      if (tgt || h.dist >= HOOK_RANGE) this.attachHook(tgt);
+      return;
+    }
+    if (h.st !== 2) return;
+    h.t += dt;
+    if (h.tgt && !h.gone) { const p = this.hookTargetPos(h.tgt); if (p) { h.x = p.x; h.y = p.y; } else h.gone = true; }
+    if (h.mode === 'swing') {
+      if (!input.hookHeld || h.t > 3) { this.releaseHook(true); return; }
+      h.len = Math.max(64, h.len - 45 * dt);
+      h.ang += h.dir * SWING_SPEED / h.len * dt;
+      m.x = h.x + Math.cos(h.ang) * h.len; m.y = h.y + Math.sin(h.ang) * h.len;
+      m.fx = -Math.sin(h.ang) * h.dir; m.fy = Math.cos(h.ang) * h.dir; m.moving = true; m.walk += dt * 14;
+      this.hookContact(20, 0.45);
+      if (Math.random() < 0.5) this.parts.push({ kind: 'dot', x: m.x, y: m.y, vx: 0, vy: 0, life: 0.3, max: 0.3, c: m.color, s: 4 });
+    } else {
+      const dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
+      const live = h.tgt && !h.gone, end = live ? 30 : 10;
+      if (d <= end || h.t > 0.8) {
+        if (live && d <= end + 6) this.hookStrike(dx / d, dy / d);
+        else { m.fvx = dx / d * 380; m.fvy = dy / d * 380; this.releaseHook(false); }
+        return;
+      }
+      const st = Math.min(d, ZIP_SPEED * dt);
+      m.x += dx / d * st; m.y += dy / d * st; m.fx = dx / d; m.fy = dy / d;
+      this.hookContact(18, 0.5);
+      if (Math.random() < 0.7) this.parts.push({ kind: 'dot', x: m.x + rnd(-5, 5), y: m.y + rnd(-5, 5), vx: -dx / d * 60, vy: -dy / d * 60, life: 0.3, max: 0.3, c: m.color, s: 4 });
+    }
+  }
+  attachHook(tgt) {
+    const m = this.me, h = m.hook;
+    h.st = 2; h.t = 0; h.gone = false;
+    h.tgt = tgt ? (tgt.e !== undefined ? { e: tgt.e } : { p: tgt.p }) : null;
+    if (tgt) { h.x = tgt.x; h.y = tgt.y; }
+    const dx = m.x - h.x, dy = m.y - h.y;
+    h.len = Math.max(64, Math.hypot(dx, dy)); h.ang = Math.atan2(dy, dx);
+    h.mode = input.hookHeld ? 'swing' : 'zip';
+    const v = moveVec(), tx = -Math.sin(h.ang), ty = Math.cos(h.ang);
+    h.dir = (v.x * tx + v.y * ty) < 0 ? -1 : 1;
+    this.burst(h.x, h.y, tgt ? '#ff4f8b' : m.color, 10, 220); sfx('zap');
+    if (h.mode === 'zip') this.shake = Math.max(this.shake, 3);
+  }
+  hookContact(rad, mult) {
+    const m = this.me, h = m.hook;
+    this.query(m.x, m.y, rad, e => {
+      if (h.tgt && h.tgt.e === e.id && h.mode === 'zip') return;
+      if (this.time - (h.hits.get(e.id) || -9) < 0.35) return;
+      h.hits.set(e.id, this.time);
+      const dx = e.x - m.x, dy = e.y - m.y, d = Math.hypot(dx, dy) || 1;
+      this.hitEnemy(e, this.hookDmg(mult), dx / d * 260, dy / d * 260);
+    });
+  }
+  hookStrike(ux, uy) {
+    const m = this.me, h = m.hook;
+    const dmg = this.hookDmg(2.4);
+    this.query(m.x + ux * 14, m.y + uy * 14, 55, e => { const dx = e.x - m.x, dy = e.y - m.y, d = Math.hypot(dx, dy) || 1; this.hitEnemy(e, dmg, dx / d * 380, dy / d * 380, true); });
+    if (h.tgt && h.tgt.p) this.fire.gs.push([R(h.x), R(h.y), R(dmg)]);
+    this.explode(h.x, h.y, m.color, 22); this.parts.push({ kind: 'ring', x: h.x, y: h.y, vx: 0, vy: 0, life: 0.35, max: 0.35, c: '#ffffff', s: 70 });
+    this.shake = Math.max(this.shake, 9); sfx('boom');
+    m.fvx = -ux * 280; m.fvy = -uy * 280;
+    this.releaseHook(false);
+  }
+  releaseHook(fling) {
+    const m = this.me, h = m.hook;
+    if (!h || h.st === 0) return;
+    if (fling && h.st === 2 && h.mode === 'swing') {
+      m.fvx = -Math.sin(h.ang) * h.dir * SWING_SPEED * 1.15; m.fvy = Math.cos(h.ang) * h.dir * SWING_SPEED * 1.15;
+      this.burst(m.x, m.y, m.color, 8, 200);
+    }
+    m.hook = { st: 0, x: h.x, y: h.y };
+    m.hookCd = HOOK_CD * this.S.cd;
+  }
   frozen() { return this.me.invuln > 0 || (this.choosing && !this.solo); }
   pvpHit(key, cd, dmg, by) {
     const m = this.me;
@@ -384,6 +510,7 @@ class Game {
   }
   die() {
     const m = this.me;
+    this.releaseHook(false); m.fvx = m.fvy = 0;
     m.dead = true; m.hp = 0; m.respawnT = 6;
     this.explode(m.x, m.y, m.color, 40); sfx('die'); this.shake = 12;
     const by = this.time - m.lastByT < 4 ? m.lastBy : null;
@@ -404,7 +531,7 @@ class Game {
     this.query(x, y, range, e => { out.push({ x: e.x, y: e.y, d: Math.hypot(e.x - x, e.y - y), e }); });
     if (this.pvp) for (const r of this.remotes.values()) {
       if (!r.s || r.s.d || r.s.iv) continue;
-      const d = Math.hypot(r.x - x, r.y - y); if (d < range) out.push({ x: r.x, y: r.y, d, e: null });
+      const d = Math.hypot(r.x - x, r.y - y); if (d < range) out.push({ x: r.x, y: r.y, d, e: null, pid: r.id });
     }
     return out;
   }
@@ -735,6 +862,10 @@ class Game {
       this.chains.push({ pts, life: 0.28, col: this.pvp ? '#ff7ad9' : '#6ff7ff' });
       if (hostile) for (let i = 2; i + 1 < pts.length; i += 2) if (Math.hypot(pts[i] - m.x, pts[i + 1] - m.y) < 16) { this.pvpHit('w' + d.o, 0.25, c[0], d.o); break; }
     }
+    for (const g of d.gs || []) {
+      this.explode(g[0], g[1], '#ff8fb5', 18);
+      if (hostile && Math.hypot(m.x - g[0], m.y - g[1]) < 48) { this.pvpHit('g' + d.o, 0.5, g[2], d.o); this.me.fvx += (m.x - g[0]) * 6; this.me.fvy += (m.y - g[1]) * 6; }
+    }
     for (const s of d.sl || []) {
       const [x, y, a, reach, arc, dmg] = s;
       this.slashes.push({ x, y, a, reach, arc, life: 0.25, mine: false });
@@ -966,6 +1097,7 @@ class Game {
   myState() {
     const m = this.me, S = this.S;
     return { x: R(m.x), y: R(m.y), hp: R(m.hp), mh: S.mh, lv: m.lv, fx: +m.fx.toFixed(2), fy: +m.fy.toFixed(2), mv: m.moving ? 1 : 0,
+      hk: m.hook.st ? [R(m.hook.x), R(m.hook.y)] : 0,
       d: m.dead ? 1 : 0, iv: (m.invuln > 0 || (this.choosing && !this.solo)) ? 1 : 0, w: m.weapons, ar: +S.area.toFixed(2), dm: +S.dmg.toFixed(2),
       n: m.name, c: m.color };
   }
@@ -1177,6 +1309,34 @@ class Game {
     // enemies
     const list = [...this.enemies.values()].filter(e => inView(e.x, e.y)).sort((a, b) => a.y - b.y);
     for (const e of list) this.drawEnemy(e);
+
+    // grappling ropes
+    const drawRope = (x0, y0, x1, y1, col, claw) => {
+      c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 8; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.shadowBlur = 0;
+      c.strokeStyle = '#d8d0e8'; c.lineWidth = 2.5; c.setLineDash([5, 4]); c.lineDashOffset = -this.time * 80;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
+      if (claw) { c.save(); c.translate(x1, y1); c.rotate(Math.atan2(y1 - y0, x1 - x0)); c.fillStyle = '#f4efff'; c.shadowColor = col; c.shadowBlur = 10;
+        c.beginPath(); c.moveTo(8, 0); c.lineTo(-4, -7); c.lineTo(-1, 0); c.lineTo(-4, 7); c.closePath(); c.fill(); c.restore(); c.shadowBlur = 0; }
+    };
+    for (const r of this.remotes.values()) if (r.s && !r.s.d && r.s.hk) drawRope(r.x, r.y - 4, r.s.hk[0], r.s.hk[1], this.pvp ? '#ff4f8b' : r.s.c, true);
+    if (!m.dead && m.hook.st) drawRope(m.x, m.y - 4, m.hook.x, m.hook.y, m.color, true);
+    // aim indicator / lock-on
+    if (!m.dead && m.hook.st === 0 && this.aim) {
+      const ready = m.hookCd <= 0 && !this.frozen();
+      const L = this.aim.lock;
+      if (L && ready) {
+        const rr = 20 + Math.sin(this.time * 10) * 2;
+        c.strokeStyle = '#ff4f8b'; c.lineWidth = 2; c.shadowColor = '#ff4f8b'; c.shadowBlur = 8;
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + this.time * 3; c.beginPath(); c.arc(L.x, L.y, rr, a, a + 0.7); c.stroke(); }
+        c.shadowBlur = 0;
+      }
+      const ax = this.aim.x, ay = this.aim.y, a = Math.atan2(ay, ax);
+      c.save(); c.translate(m.x + ax * 30, m.y + ay * 30); c.rotate(a);
+      c.fillStyle = ready ? m.color : 'rgba(150,140,170,0.5)'; c.globalAlpha = ready ? 0.9 : 0.5;
+      c.beginPath(); c.moveTo(7, 0); c.lineTo(-4, -5); c.lineTo(-4, 5); c.closePath(); c.fill(); c.restore(); c.globalAlpha = 1;
+      if (input.mouse && ready) { c.strokeStyle = m.color + '22'; c.lineWidth = 1; c.setLineDash([4, 8]); c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + ax * HOOK_RANGE, m.y + ay * HOOK_RANGE); c.stroke(); c.setLineDash([]); }
+    }
 
     // players
     for (const r of this.remotes.values()) {
@@ -1472,11 +1632,24 @@ class Game {
     }
     // HP
     c.textAlign = 'left';
-    c.fillStyle = '#000a'; c.fillRect(12, 18, 164, 16);
-    c.fillStyle = '#ff4f6a'; c.fillRect(14, 20, 160 * clamp(m.hp / S.mh, 0, 1), 12);
+    const hw = Math.min(160, Math.max(90, W / 2 - 80));
+    c.fillStyle = '#000a'; c.fillRect(12, 18, hw + 4, 16);
+    c.fillStyle = '#ff4f6a'; c.fillRect(14, 20, hw * clamp(m.hp / S.mh, 0, 1), 12);
     c.font = 'bold 11px system-ui, sans-serif'; c.fillStyle = '#fff'; c.fillText(`HP ${Math.ceil(m.hp)} / ${S.mh}`, 18, 30);
+    // hook cooldown
+    {
+      const cdMax = HOOK_CD * S.cd, f = m.hookCd > 0 ? m.hookCd / cdMax : 0, hx = W < 640 ? 12 : 184, hy = W < 640 ? 40 : 12;
+      c.fillStyle = '#0009'; c.fillRect(hx, hy, 28, 28);
+      c.strokeStyle = f > 0 ? '#6d6080' : m.color; c.lineWidth = 1.5; c.strokeRect(hx + 0.5, hy + 0.5, 27, 27);
+      c.font = '15px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = f > 0 ? '#8a7d9c' : '#fff'; c.fillText('⛓', hx + 14, hy + 20);
+      if (f > 0) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(hx + 1, hy + 1, 26, 26 * f); }
+      c.textAlign = 'left';
+      const hb = document.getElementById('btnHook');
+      if (hb) hb.style.setProperty('--cd', (f * 100).toFixed(0) + '%');
+    }
     // inventory
     let x = 12;
+    const yo = W < 640 ? 50 : 0;
     const pulse = 0.5 + Math.sin(this.time * 6) * 0.5;
     const slot = (icon, lv, col, y, evo, ready, badge, badgeOk) => {
       c.fillStyle = evo ? '#3a2a08cc' : ready ? `rgba(90,70,10,${0.6 + pulse * 0.3})` : '#0009'; c.fillRect(x, y, 30, 30);
@@ -1496,16 +1669,16 @@ class Game {
     for (const k in m.weapons) {
       const lv = m.weapons[k], W = WEAPONS[k], has = !!m.passives[W.pair], ready = lv === MAX_LV && has;
       anyReady = anyReady || ready;
-      slot(W.icon, lv, W.color, 52, lv === 6, ready, lv === 6 ? null : PASSIVES[W.pair].icon, has);
+      slot(W.icon, lv, W.color, 52 + yo, lv === 6, ready, lv === 6 ? null : PASSIVES[W.pair].icon, has);
     }
     x = 12;
     for (const k in m.passives) {
       const keyFor = Object.keys(m.weapons).some(w => m.weapons[w] < 6 && WEAPONS[w].pair === k);
-      slot(PASSIVES[k].icon, m.passives[k], '#ffd23e', 90, false, false, keyFor ? '🔑' : null, true);
+      slot(PASSIVES[k].icon, m.passives[k], '#ffd23e', 90 + yo, false, false, keyFor ? '🔑' : null, true);
     }
     c.textAlign = 'left'; c.font = '11px system-ui, sans-serif'; c.fillStyle = '#a99bbd';
-    c.fillText(`🎲 리롤 ${m.rerolls}  ·  Tab: 진화 도감`, 12, 136);
-    if (anyReady) { c.font = 'bold 12px system-ui, sans-serif'; c.fillStyle = `rgba(255,210,62,${0.6 + pulse * 0.4})`; c.fillText('★ 진화 준비 완료! 다음 레벨업 · 보물 상자에서 진화', 12, 154); }
+    c.fillText(W < 640 ? `🎲 리롤 ${m.rerolls}` : `🎲 리롤 ${m.rerolls}  ·  Tab: 진화 도감  ·  클릭/Space: 갈고리`, 12, 136 + yo);
+    if (anyReady) { c.font = 'bold 12px system-ui, sans-serif'; c.fillStyle = `rgba(255,210,62,${0.6 + pulse * 0.4})`; c.fillText(W < 640 ? '★ 진화 준비 완료!' : '★ 진화 준비 완료! 다음 레벨업 · 보물 상자에서 진화', 12, 154 + yo); }
     // scoreboard
     if (!this.solo) {
       const ids = Object.keys(this.sc).sort((a, b) => (this.sc[b].k + this.sc[b].p * 25) - (this.sc[a].k + this.sc[a].p * 25));
@@ -1611,6 +1784,7 @@ function startGame(o) {
   game = new Game(o);
   $('menu').classList.add('hidden');
   $('hudBot').classList.add('show');
+  document.body.classList.add('ingame');
   $('roomInfo').textContent = o.code ? `ROOM ${o.code}${o.pvp ? ' · PVP' : ' · 협동'}` : 'SOLO';
   $('btnCopy').hidden = !o.code || !o.isHost;
 }
@@ -1647,6 +1821,13 @@ $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin')
 $('btnLeave').onclick = backToMenu;
 $('btnBook').onclick = toggleBook; $('btnBook2').onclick = toggleBook; $('btnBookClose').onclick = toggleBook;
 $('btnReroll').onclick = () => game && game.reroll();
+{
+  const hb = $('btnHook');
+  const down = e => { e.preventDefault(); input.hookPressed = true; input.hookHeld = true; hb.classList.add('on'); };
+  const up = e => { e.preventDefault(); input.hookHeld = false; hb.classList.remove('on'); };
+  hb.addEventListener('touchstart', down, { passive: false }); hb.addEventListener('touchend', up); hb.addEventListener('touchcancel', up);
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+}
 $('btnAgain').onclick = backToMenu;
 $('btnCopy').onclick = () => {
   const pq = params.get('peer');

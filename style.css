@@ -80,3 +80,19 @@ button.ghost { width: 100%; margin-top: 10px; background: transparent; }
 #bookBody tr.ready td { background: rgba(255,210,62,.12); } #bookBody tr.ready td.st { color: #ffd23e; font-weight: 700; }
 #bookBody tr.done td.st { color: #ffd23e; }
 #bookBody small { color: #ffd23e; }
+.hookbtn { position: fixed; right: 22px; bottom: 26px; width: 84px; height: 84px; border-radius: 50%; display: none; z-index: 4;
+  flex-direction: column; align-items: center; justify-content: center; font-size: 30px; line-height: 1; padding: 0;
+  background: conic-gradient(rgba(0,0,0,.55) var(--cd, 0%), rgba(255,79,139,.28) 0); border: 2px solid #ff4f8b; color: #fff;
+  -webkit-tap-highlight-color: transparent; }
+.hookbtn small { font-size: 11px; margin-top: 4px; }
+.hookbtn.on { transform: scale(.92); background-color: rgba(255,79,139,.5); }
+body.touch.ingame .hookbtn { display: flex; }
+@media (max-width: 640px) {
+  #hudBot { bottom: 10px; left: 8px; flex-wrap: wrap; max-width: 62vw; }
+  #hudBot button { padding: 5px 8px; font-size: 12px; }
+  .lvpanel h2 { font-size: 22px; margin-bottom: 8px; }
+  .card { flex: 1 1 100%; max-width: none; padding: 10px 12px; }
+  .card .top { margin-bottom: 4px; } .card .ic { width: 34px; height: 34px; font-size: 18px; }
+  .card .recipe { margin-top: 5px; padding-top: 4px; }
+  #bookBody table { font-size: 12px; }
+}
