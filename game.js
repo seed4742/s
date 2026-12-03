@@ -233,12 +233,14 @@ class Net {
       conn.on('open', () => { this.hostConn = conn; });
       conn.on('data', d => {
         if (d.t === 'welcome') { if (!done) { done = true; clearTimeout(to); onWelcome(d, id); } }
+        else if (d.t === 'bye') { this.onClose && this.onClose(); }
         else this.handler && this.handler('data', 'host', d);
       });
       conn.on('close', () => this.onClose && this.onClose());
     });
     peer.on('error', e => { if (!done) { done = true; clearTimeout(to); onErr(e); } });
   }
+  bye() { try { this.toHost({ t: 'bye' }); this.broadcast({ t: 'bye' }); } catch (e) { } }
   toHost(m) { if (this.hostConn && this.hostConn.open) this.hostConn.send(m); }
   sendTo(id, m) { const c = this.conns.get(id); if (c && c.open) c.send(m); }
   broadcast(m, except) { for (const [id, c] of this.conns) if (id !== except && c.open) c.send(m); }
@@ -252,7 +254,7 @@ class Game {
     this.net = o.net; this.isHost = o.isHost; this.myId = o.myId; this.code = o.code;
     this.solo = !o.net; this.pvp = !!o.pvp && !this.solo;
     this.me = newPlayer(o.name, o.color);
-    this.remotes = new Map(); this.enemies = new Map(); this.gems = new Map();
+    this.remotes = new Map(); this.gone = new Set(); this.enemies = new Map(); this.gems = new Map();
     this.projs = []; this.zones = []; this.parts = []; this.nums = []; this.strikes = []; this.chains = []; this.slashes = []; this.feed = [];
     this.sc = { [this.myId]: { k: 0, p: 0, d: 0 } };
     this.names = { [this.myId]: o.name }; this.colors = { [this.myId]: o.color };
@@ -1091,7 +1093,14 @@ class Game {
     for (let i = 0; i < 6; i++) this.addGem(x + rnd(-50, 50), y + rnd(-50, 50), 0, v);
     if (id !== this.myId) { const r = this.remotes.get(id); this.explode(x, y, r && r.s ? r.s.c : '#fff', 30); }
   }
-  addFeed(a, b) { this.feed.unshift({ a, b, life: 6 }); this.feed.length = Math.min(this.feed.length, 5); }
+  addFeed(a, b, l) { this.feed.unshift({ a, b, l, life: 6 }); this.feed.length = Math.min(this.feed.length, 5); }
+  // 나간 플레이어: 맵·점수판에서 지우고 모두에게 알림 (host)
+  dropPlayer(id) {
+    if (id === this.myId) return;
+    const had = this.remotes.has(id) || this.sc[id];
+    this.gone.add(id); this.remotes.delete(id); delete this.sc[id];
+    if (had) { this.addFeed(id, null, 1); this.net && this.net.broadcast({ t: 'feed', a: id, l: 1 }); }
+  }
 
   // ---------- net ----------
   myState() {
@@ -1132,8 +1141,10 @@ class Game {
         this.net.sendTo(id, { t: 'welcome', pvp: this.pvp, tm: this.elapsed, gems: [...this.gems.values()].map(g => [g.id, g.x, g.y, g.k, g.v]) });
         return;
       }
-      if (type === 'leave') { this.remotes.delete(id); delete this.sc[id]; return; }
+      if (type === 'leave') { this.dropPlayer(id); return; }
+      if (this.gone.has(id)) return;
       switch (d.t) {
+        case 'bye': this.dropPlayer(id); { const cn = this.net.conns.get(id); this.net.conns.delete(id); setTimeout(() => { try { cn && cn.close(); } catch (e) { } }, 300); } break;
         case 'st': this.pushRemote(id, d.s); break;
         case 'f': d.o = id; this.net.broadcast(d, id); this.onRemoteFire(d); break;
         case 'dm': for (let i = 0; i + 3 < d.h.length; i += 4) this.hostDamage(d.h[i], d.h[i + 1], d.h[i + 2], d.h[i + 3], id); break;
@@ -1145,12 +1156,14 @@ class Game {
         case 's': this.onSnap(d); break;
         case 'f': this.onRemoteFire(d); break;
         case 'got': this.gain(d.k, d.v); break;
-        case 'feed': this.addFeed(d.a, d.b); break;
+        case 'feed': this.addFeed(d.a, d.b, d.l); break;
       }
     }
   }
   netTick() {
     if (this.isHost) {
+      const now = performance.now();
+      for (const [id, r] of this.remotes) if (!r.buf.length || now - r.buf[r.buf.length - 1].t > 6000) this.remotes.delete(id);
       const p = { [this.myId]: this.myState() };
       for (const [id, r] of this.remotes) if (r.buf.length) p[id] = r.buf[r.buf.length - 1].s;
       const e = [];
@@ -1610,6 +1623,41 @@ class Game {
     }
   }
 
+  drawMinimap(W) {
+    const c = ctx, m = this.me, sz = W < 640 ? 92 : 130, x0 = W - sz - 10, y0 = 34, cx = x0 + sz / 2, cy = y0 + sz / 2;
+    const range = 1300, k = (sz / 2 - 4) / range;
+    c.save();
+    c.fillStyle = 'rgba(10,6,16,0.72)'; c.strokeStyle = '#4b3d63'; c.lineWidth = 1;
+    c.beginPath(); c.roundRect ? c.roundRect(x0, y0, sz, sz, 8) : c.rect(x0, y0, sz, sz); c.fill(); c.stroke(); c.clip();
+    // 화면 범위
+    const vw = innerWidth * k, vh = innerHeight * k;
+    c.strokeStyle = 'rgba(255,255,255,0.12)'; c.strokeRect(cx - vw / 2, cy - vh / 2, vw, vh);
+    const P = (wx, wy) => [cx + (wx - m.x) * k, cy + (wy - m.y) * k];
+    // 적
+    for (const e of this.enemies.values()) {
+      const [px, py] = P(e.x, e.y); if (px < x0 || px > x0 + sz || py < y0 || py > y0 + sz) continue;
+      if (e.type >= 5) { c.fillStyle = e.type === 5 ? '#ff3e5a' : '#ffb03e'; c.beginPath(); c.arc(px, py, 3.5, 0, TAU); c.fill(); }
+      else { c.fillStyle = 'rgba(190,80,255,0.75)'; c.fillRect(px - 0.75, py - 0.75, 1.5, 1.5); }
+    }
+    // 보물 상자
+    for (const g of this.gems.values()) if (g.k === 2) {
+      const [px, py] = P(g.x, g.y); c.fillStyle = '#ffd23e'; c.fillRect(px - 2.5, py - 2.5, 5, 5);
+    }
+    c.restore();
+    // 다른 플레이어 (범위 밖이면 가장자리에 표시)
+    for (const r of this.remotes.values()) {
+      if (!r.s) continue;
+      let [px, py] = P(r.x, r.y);
+      const lim = sz / 2 - 5, dx = px - cx, dy = py - cy, out = Math.abs(dx) > lim || Math.abs(dy) > lim;
+      if (out) { const f = lim / Math.max(Math.abs(dx), Math.abs(dy)); px = cx + dx * f; py = cy + dy * f; }
+      c.fillStyle = r.s.d ? '#6d6080' : (r.s.c || '#fff'); c.strokeStyle = '#000'; c.lineWidth = 1;
+      c.beginPath(); c.arc(px, py, out ? 3 : 4, 0, TAU); c.fill(); c.stroke();
+    }
+    // 나
+    c.fillStyle = m.color; c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(cx, cy, 4, 0, TAU); c.fill(); c.stroke();
+    return y0 + sz;
+  }
   drawHUD(W, H) {
     const c = ctx, m = this.me, S = this.S;
     c.fillStyle = '#0008'; c.fillRect(0, 0, W, 10);
@@ -1679,10 +1727,11 @@ class Game {
     c.textAlign = 'left'; c.font = '11px system-ui, sans-serif'; c.fillStyle = '#a99bbd';
     c.fillText(W < 640 ? `🎲 리롤 ${m.rerolls}` : `🎲 리롤 ${m.rerolls}  ·  Tab: 진화 도감  ·  클릭/Space: 갈고리`, 12, 136 + yo);
     if (anyReady) { c.font = 'bold 12px system-ui, sans-serif'; c.fillStyle = `rgba(255,210,62,${0.6 + pulse * 0.4})`; c.fillText(W < 640 ? '★ 진화 준비 완료!' : '★ 진화 준비 완료! 다음 레벨업 · 보물 상자에서 진화', 12, 154 + yo); }
+    const mmBottom = this.drawMinimap(W);
     // scoreboard
     if (!this.solo) {
       const ids = Object.keys(this.sc).sort((a, b) => (this.sc[b].k + this.sc[b].p * 25) - (this.sc[a].k + this.sc[a].p * 25));
-      c.textAlign = 'right'; let y = 48;
+      c.textAlign = 'right'; let y = mmBottom + 16;
       c.font = 'bold 11px system-ui, sans-serif'; c.fillStyle = '#a99bbd';
       c.fillText(this.pvp ? '이름 · 처치 · PK · 사망' : '이름 · 처치 · 사망', W - 10, y); y += 18;
       for (const id of ids) {
@@ -1694,7 +1743,9 @@ class Game {
       for (const f of this.feed) {
         c.globalAlpha = clamp(f.life, 0, 1); c.font = '13px system-ui, sans-serif';
         const a = f.a === this.myId ? m.name : this.names[f.a] || '?', b = f.b === this.myId ? m.name : this.names[f.b] || '?';
-        c.fillStyle = '#ff8fb5'; c.fillText(`${a} ⚔ ${b}`, W - 10, y); y += 17;
+        if (f.l) { c.fillStyle = '#a99bbd'; c.fillText(`${a} 님이 나갔어요`, W - 10, y); }
+        else { c.fillStyle = '#ff8fb5'; c.fillText(`${a} ⚔ ${b}`, W - 10, y); }
+        y += 17;
       }
       c.globalAlpha = 1;
     }
@@ -1794,7 +1845,10 @@ function peerError(e) {
   setBusy(false);
 }
 function backToMenu() {
-  if (game && game.net) game.net.destroy();
+  if (game && game.net) { game.net.bye(); const n = game.net; n.onClose = null; game = null; setTimeout(() => { n.destroy(); goMenu(); }, 150); return; }
+  goMenu();
+}
+function goMenu() {
   const pq = params.get('peer');
   location.href = location.pathname + (pq ? '?peer=' + pq : '');
 }
@@ -1819,6 +1873,7 @@ $('btnJoin').onclick = () => {
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
 $('btnLeave').onclick = backToMenu;
+addEventListener('pagehide', () => { if (game && game.net) game.net.bye(); });
 $('btnBook').onclick = toggleBook; $('btnBook2').onclick = toggleBook; $('btnBookClose').onclick = toggleBook;
 $('btnReroll').onclick = () => game && game.reroll();
 {
