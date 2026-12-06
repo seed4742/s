@@ -3,83 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>NIGHT SWARM</title>
+<meta name="theme-color" content="#0b0812">
+<title>PULSE LINK</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="c"></canvas>
 
-<div id="menu" class="overlay">
+<!-- 메인 메뉴 -->
+<div id="menu" class="screen">
   <div class="panel">
-    <h1>NIGHT<span>SWARM</span></h1>
-    <p class="sub">밤새 몰려오는 군단을 버텨라 — 함께, 혹은 서로를 노리며</p>
-
+    <h1>PULSE<span>LINK</span></h1>
+    <p class="sub">친구와 같은 곡, 같은 박자. 누가 더 정확할까?</p>
     <label>닉네임</label>
     <input id="name" maxlength="12" placeholder="이름 입력">
-
     <label>색상</label>
     <div id="colors"></div>
-
     <button id="btnSolo" class="primary">혼자 하기</button>
-    <div class="row">
-      <button id="btnHost">방 만들기</button>
-      <label class="chk"><input type="checkbox" id="pvp" checked> PVP 허용</label>
-    </div>
+    <button id="btnHost" class="wide">방 만들기 (멀티)</button>
     <div class="row">
       <input id="code" maxlength="5" placeholder="방 코드" autocomplete="off">
       <button id="btnJoin">참가</button>
     </div>
     <p id="status"></p>
-
-    <button id="btnBook2" class="ghost">📖 진화 도감 보기</button>
     <div class="help">
-      <div><b>WASD / 방향키</b> 이동 (모바일: 화면 드래그)</div>
-      <div><b>⛓ 갈고리</b>: 클릭/Space <b>탭</b> = 적에게 날아가 들이받기 · <b>꾹</b> = 스윙 후 놓으면 튕겨나감 (모바일: 오른쪽 아래 버튼)</div>
-      <div>공격은 <b>자동</b> · 보석을 모아 레벨업</div>
-      <div>레벨업 시 <b>1 · 2 · 3</b> 키 또는 클릭으로 선택</div>
-      <div><b>진화</b>: 무기 Lv5 + 짝 능력 보유 → 레벨업 카드 · 보물 상자로 진화</div>
-      <div><b>R</b> 레벨업 카드 다시 뽑기 · <b>Tab</b> 진화 도감 · 무적 중엔 공격 불가 (이동은 가능)</div>
-      <div class="hl">PVP: 내 무기가 다른 플레이어에게도 들어감 · 처치 시 PK +1</div>
+      <div><b>D F J K</b> (또는 ← ↓ ↑ →) 로 4줄 노트 치기 · 모바일은 줄을 터치</div>
+      <div>긴 노트는 <b>끝까지 누르고</b> 있기 · 판정선에 딱 맞을수록 고득점</div>
+      <div>멀티: 방장이 곡을 고르고 시작 → 모두 같은 곡을 동시에 플레이, 실시간 순위 대결</div>
     </div>
   </div>
 </div>
 
-<div id="lvl" class="overlay light hidden">
-  <div class="lvpanel">
-    <h2>LEVEL UP!</h2>
-    <div id="cards"></div>
-    <button id="btnReroll" class="reroll">🎲 다시 뽑기</button>
-    <p class="tip">1 · 2 · 3 키 또는 클릭 <span id="lvTimer"></span></p>
+<!-- 로비 (곡 선택) -->
+<div id="lobby" class="screen hidden">
+  <div class="lobbyWrap">
+    <div class="lobbyTop">
+      <button id="btnLeave" class="small">← 나가기</button>
+      <div id="roomInfo"></div>
+      <button id="btnCopy" class="small" hidden>초대 링크 복사</button>
+    </div>
+    <div class="lobbyGrid">
+      <div class="col">
+        <h3>곡 선택 <small id="songHint"></small></h3>
+        <div id="songs"></div>
+      </div>
+      <div class="col side">
+        <h3>난이도</h3>
+        <div id="diffs" class="seg"></div>
+        <div id="playersBox" hidden>
+          <h3>플레이어 <small id="pcount"></small></h3>
+          <div id="players"></div>
+        </div>
+        <h3>설정</h3>
+        <div class="set"><span>노트 속도</span><input type="range" id="optSpeed" min="1" max="10" step="0.5"><b id="vSpeed"></b></div>
+        <div class="set"><span>싱크 조절</span><input type="range" id="optOffset" min="-200" max="200" step="5"><b id="vOffset"></b></div>
+        <div class="set"><span>음량</span><input type="range" id="optVol" min="0" max="100" step="5"><b id="vVol"></b></div>
+        <p class="tiny">늘 늦게 친다고 나오면(SLOW가 많으면) 싱크를 <b>+</b>쪽으로, 빠르다고 나오면 <b>-</b>쪽으로.</p>
+        <button id="btnStart" class="primary">시작!</button>
+        <p id="lobbyMsg"></p>
+      </div>
+    </div>
   </div>
 </div>
 
-<div id="over" class="overlay hidden">
+<!-- 일시정지 (솔로) -->
+<div id="pause" class="screen dim hidden">
   <div class="panel center">
-    <h2>쓰러졌다…</h2>
-    <p id="overStats"></p>
-    <button id="btnAgain" class="primary">메뉴로</button>
+    <h2>일시정지</h2>
+    <button id="btnResume" class="primary">계속하기</button>
+    <button id="btnRetry" class="wide">처음부터</button>
+    <button id="btnQuit" class="wide">곡 선택으로</button>
   </div>
 </div>
 
-<div id="book" class="overlay light hidden">
-  <div class="panel wide">
-    <h2>진화 도감</h2>
-    <p class="sub">무기를 Lv5로 올리고 짝 능력을 가지고 있으면 레벨업 카드나 보물 상자로 진화합니다.</p>
-    <div id="bookBody"></div>
-    <button id="btnBookClose" class="primary">닫기 (Tab / Esc)</button>
+<!-- 결과 -->
+<div id="result" class="screen dim hidden">
+  <div class="panel center resPanel">
+    <div id="resSong"></div>
+    <div id="resRank"></div>
+    <div id="resBadge"></div>
+    <div id="resScore"></div>
+    <div id="resStats"></div>
+    <div id="resBoard"></div>
+    <div class="row">
+      <button id="btnAgain" class="primary">다시 하기</button>
+      <button id="btnToLobby" class="primary alt">곡 선택으로</button>
+    </div>
   </div>
 </div>
 
-<button id="btnHook" class="hookbtn">⛓<small>갈고리</small></button>
-
-<div id="hudBot">
-  <button id="btnLeave">나가기</button>
-  <span id="roomInfo"></span>
-  <button id="btnBook">📖 도감 (Tab)</button>
-  <button id="btnCopy" hidden>초대 링크 복사</button>
-</div>
+<button id="btnGiveUp" class="small floating" hidden>✕ 그만하기</button>
 
 <script src="vendor/peerjs.min.js"></script>
+<script src="audio.js"></script>
+<script src="chart.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
