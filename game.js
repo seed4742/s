@@ -5,10 +5,14 @@ const PEER_PREFIX = 'pulselink-v1-';
 const PALETTE = ['#ff4fd8', '#4fd1ff', '#ffd23e', '#7dffa0', '#b06bff', '#ff8a3e'];
 const LANE_KEYS = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
 const KEY_LABEL = ['D', 'F', 'J', 'K'];
-const WIN = { p: 0.045, g: 0.09, o: 0.13 };
-const JW = { p: 1, g: 0.7, o: 0.35, m: 0 };
-const JNAME = { p: 'PERFECT', g: 'GREAT', o: 'GOOD', m: 'MISS' };
-const JCOL = { p: '#7dfcff', g: '#7dffa0', o: '#ffd23e', m: '#ff4f6a' };
+// 판정: DJMAX RESPECT V 노멀 판정 방식 (커뮤니티 측정값)
+// MAX 100% = ±41.67ms(2.5프레임), 그 바깥으로 16.67ms(1프레임)마다 90% → 80% … 10% → 1%, 그 밖은 BREAK
+const J100 = 2.5 / 60, JSTEP = 1 / 60;
+const GRADE_PCT = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 1];
+const BRK = 11, HIT_WIN = J100 + 10 * JSTEP; // 약 ±208ms까지 칠 수 있음
+const gradeOf = a => a <= J100 ? 0 : Math.min(BRK, Math.ceil((a - J100) / JSTEP - 1e-9));
+const JNAME = l => l === BRK ? 'BREAK' : `MAX ${GRADE_PCT[l]}%`;
+const JCOL = l => l === 0 ? '#7dfcff' : l <= 3 ? '#7dffa0' : l <= 6 ? '#ffd23e' : l <= 9 ? '#ff9a3e' : l === 10 ? '#b8a8cc' : '#ff4f6a';
 const LEAD_IN = 2.6;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const params = new URLSearchParams(location.search);
@@ -340,7 +344,7 @@ class Play {
   constructor(songIdx, diff) {
     this.songIdx = songIdx; this.song = SONGS[songIdx]; this.diff = diff; this.chart = makeChart(this.song, diff);
     this.notes = this.chart.notes.map(n => ({ ...n, hit: false, done: false, holding: false, miss: false }));
-    this.cnt = { p: 0, g: 0, o: 0, m: 0 }; this.w = 0; this.judged = 0; this.combo = 0; this.maxCombo = 0; this.fast = 0; this.slow = 0;
+    this.cnt = new Array(12).fill(0); this.w = 0; this.judged = 0; this.combo = 0; this.maxCombo = 0; this.fast = 0; this.slow = 0;
     this.held = [false, false, false, false]; this.holdNote = [null, null, null, null]; this.flash = [0, 0, 0, 0];
     this.fx = []; this.pop = null; this.first = 0; this.over = false; this.paused = false; this.sendT = 0; this.lastT = -LEAD_IN;
     this.comboPop = 0;
@@ -352,10 +356,10 @@ class Play {
   get score() { return Math.round(1e6 * this.w / Math.max(1, this.chart.judges)); }
   get acc() { return this.judged ? this.w / this.judged * 100 : 100; }
   judge(k, n, tail) {
-    this.cnt[k]++; this.w += JW[k]; this.judged++;
-    if (k === 'm') { this.combo = 0; } else { this.combo++; this.comboPop = 1; if (this.combo > this.maxCombo) this.maxCombo = this.combo; }
-    if (!tail || k === 'm') this.pop = { k, life: 1, fs: tail ? null : this.fs };
-    if (k !== 'm') this.burst(n.lane, JCOL[k], tail ? 8 : 14);
+    this.cnt[k]++; this.w += k === BRK ? 0 : GRADE_PCT[k] / 100; this.judged++;
+    if (k === BRK) { this.combo = 0; } else { this.combo++; this.comboPop = 1; if (this.combo > this.maxCombo) this.maxCombo = this.combo; }
+    if (!tail || k === BRK) this.pop = { k, life: 1, fs: tail ? null : this.fs };
+    if (k !== BRK) this.burst(n.lane, JCOL(k), tail ? 8 : 14);
   }
   burst(lane, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 260; this.fx.push({ lane, x: 0, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, life: 0.45 + Math.random() * 0.3, col }); } this.flash[lane] = 1; }
   press(lane, perf) {
@@ -365,14 +369,14 @@ class Play {
     let best = null;
     for (let i = this.first; i < this.notes.length; i++) {
       const n = this.notes[i];
-      if (n.t - t > WIN.o) break;
+      if (n.t - t > HIT_WIN) break;
       if (n.lane !== lane || n.hit || n.done) continue;
-      if (Math.abs(n.t - t) <= WIN.o) { best = n; break; }
+      if (Math.abs(n.t - t) <= HIT_WIN) { best = n; break; }
     }
     if (!best) return;
-    const dt = t - best.t, a = Math.abs(dt), k = a <= WIN.p ? 'p' : a <= WIN.g ? 'g' : 'o';
+    const dt = t - best.t, a = Math.abs(dt), k = gradeOf(a);
     best.hit = true;
-    if (k !== 'p') { this.fs = dt < 0 ? 'FAST' : 'SLOW'; if (dt < 0) this.fast++; else this.slow++; } else this.fs = null;
+    if (k !== 0) { this.fs = dt < 0 ? 'FAST' : 'SLOW'; if (dt < 0) this.fast++; else this.slow++; } else this.fs = null;
     this.judge(k, best, false);
     if (best.dur > 0) { best.holding = true; this.holdNote[lane] = best; } else best.done = true;
   }
@@ -381,16 +385,16 @@ class Play {
     const n = this.holdNote[lane]; if (!n || this.paused) return;
     this.holdNote[lane] = null; n.holding = false; n.done = true;
     const t = this.now(perf);
-    if (t >= n.t + n.dur - 0.16) this.judge('p', n, true); else { n.miss = true; this.judge('m', n, true); }
+    if (t >= n.t + n.dur - 0.16) this.judge(0, n, true); else { n.miss = true; this.judge(BRK, n, true); } // 일찍 떼면 BREAK
   }
   update(dt) {
-    if (this.paused) return;
+    if (this.paused || this.over) return;
     const t = this.now(); this.lastT = t;
     for (let i = this.first; i < this.notes.length; i++) {
       const n = this.notes[i];
       if (n.t > t + 0.5) break;
-      if (!n.hit && !n.done && t - n.t > WIN.o) { n.done = true; n.miss = true; this.fs = null; this.judge('m', n, false); if (n.dur > 0) this.judge('m', n, true); }
-      if (n.holding && t >= n.t + n.dur) { n.holding = false; n.done = true; this.holdNote[n.lane] = null; this.judge('p', n, true); }
+      if (!n.hit && !n.done && t - n.t > HIT_WIN) { n.done = true; n.miss = true; this.fs = null; this.judge(BRK, n, false); if (n.dur > 0) this.judge(BRK, n, true); }
+      if (n.holding && t >= n.t + n.dur) { n.holding = false; n.done = true; this.holdNote[n.lane] = null; this.judge(0, n, true); }
     }
     while (this.first < this.notes.length && this.notes[this.first].done) this.first++;
     for (let i = 0; i < 4; i++) this.flash[i] = Math.max(0, this.flash[i] - dt * 4);
@@ -404,8 +408,8 @@ class Play {
     if (!this.over && t > this.song.length + 1.2 && this.first >= this.notes.length) this.finish(false);
   }
   result(gaveUp) {
-    const fc = !gaveUp && this.cnt.m === 0, ap = fc && this.cnt.g === 0 && this.cnt.o === 0;
-    return { s: this.score, a: +this.acc.toFixed(2), r: gaveUp ? '-' : rankOf(this.acc), mc: this.maxCombo, c: this.cnt, fc, ap, gu: gaveUp ? 1 : 0, d: this.diff, f: this.fast, sl: this.slow };
+    const fc = !gaveUp && this.cnt[BRK] === 0, ap = fc && this.cnt[0] === this.judged;
+    return { s: this.score, a: +this.acc.toFixed(2), r: gaveUp ? '-' : rankOf(this.acc), mc: this.maxCombo, c: this.cnt.slice(), fc, ap, gu: gaveUp ? 1 : 0, d: this.diff, f: this.fast, sl: this.slow };
   }
   finish(gaveUp) {
     if (this.over) return;
@@ -507,7 +511,7 @@ class Play {
     if (this.pop) {
       const p = this.pop, a = clamp(p.life * 1.5, 0, 1), sc = 1 + Math.max(0, p.life - 0.8) * 1.5;
       c.save(); c.globalAlpha = a; c.translate(W / 2, hitY - 150); c.scale(sc, sc);
-      c.font = `900 ${L.mob ? 30 : 34}px system-ui, sans-serif`; c.shadowColor = JCOL[p.k]; c.shadowBlur = 16; c.fillStyle = JCOL[p.k]; c.fillText(JNAME[p.k], 0, 0); c.shadowBlur = 0;
+      c.font = `900 ${L.mob ? 30 : 34}px system-ui, sans-serif`; c.shadowColor = JCOL(p.k); c.shadowBlur = 16; c.fillStyle = JCOL(p.k); c.fillText(JNAME(p.k), 0, 0); c.shadowBlur = 0;
       if (p.fs) { c.font = 'bold 13px system-ui, sans-serif'; c.fillStyle = p.fs === 'FAST' ? '#4fd1ff' : '#ff8a3e'; c.fillText(p.fs, 0, 22); }
       c.restore();
     }
@@ -572,11 +576,12 @@ function refreshResult() {
   $('resSong').textContent = `${s.title} · ${DIFFS[play.diff].name} Lv.${play.chart.level}`;
   $('resRank').textContent = r.r; $('resRank').style.color = RANK_COL[r.r] || '#a99bbd';
   $('resRank').style.textShadow = `0 0 30px ${RANK_COL[r.r] || '#000'}`;
-  $('resBadge').textContent = r.gu ? '중도 포기' : r.ap ? 'ALL PERFECT' : r.fc ? 'FULL COMBO' : (play.newBest ? 'NEW BEST!' : '');
+  $('resBadge').textContent = r.gu ? '중도 포기' : r.ap ? 'PERFECT PLAY' : r.fc ? 'MAX COMBO' : (play.newBest ? 'NEW BEST!' : '');
   $('resScore').textContent = r.s.toLocaleString();
-  $('resStats').innerHTML = `<div><b style="color:${JCOL.p}">${r.c.p}</b>PERFECT</div><div><b style="color:${JCOL.g}">${r.c.g}</b>GREAT</div><div><b style="color:${JCOL.o}">${r.c.o}</b>GOOD</div>
-    <div><b style="color:${JCOL.m}">${r.c.m}</b>MISS</div><div><b>${r.mc}</b>최대 콤보</div><div><b>${r.a.toFixed(2)}%</b>정확도</div>
-    <div><b style="color:#4fd1ff">${r.f}</b>FAST</div><div><b style="color:#ff8a3e">${r.sl}</b>SLOW</div><div><b>${play.newBest && !r.gu ? '★' : '-'}</b>최고기록</div>`;
+  const sum = (a, b) => r.c.slice(a, b + 1).reduce((x, y) => x + y, 0);
+  $('resStats').innerHTML = `<div><b style="color:${JCOL(0)}">${r.c[0]}</b>MAX 100%</div><div><b style="color:${JCOL(1)}">${sum(1, 3)}</b>MAX 90~70%</div><div><b style="color:${JCOL(5)}">${sum(4, 9)}</b>MAX 60~10%</div>
+    <div><b style="color:${JCOL(10)}">${r.c[10]}</b>MAX 1%</div><div><b style="color:${JCOL(BRK)}">${r.c[BRK]}</b>BREAK</div><div><b>${r.a.toFixed(2)}%</b>정확도</div>
+    <div><b>${r.mc}</b>최대 콤보</div><div><b style="color:#4fd1ff">${r.f}</b>FAST</div><div><b style="color:#ff8a3e">${r.sl}</b>SLOW</div>`;
   const board = $('resBoard'); board.innerHTML = '';
   if (!room.solo) {
     const arr = [...room.players.values()].filter(p => p.st === 'play' || p.st === 'done');
