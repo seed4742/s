@@ -464,7 +464,7 @@ class Play {
       if (!this.held[i] && this.flash[i] <= 0) continue;
       const a = this.held[i] ? 0.35 : this.flash[i] * 0.35;
       const gr = c.createLinearGradient(0, hitY, 0, hitY - 280);
-      const col = i === 0 || i === 3 ? s.color : s.color2;
+      const col = i < 2 ? s.color2 : s.color;
       gr.addColorStop(0, col + Math.round(a * 255).toString(16).padStart(2, '0')); gr.addColorStop(1, col + '00');
       c.fillStyle = gr; c.fillRect(x0 + i * lw + 1, hitY - 280, lw - 2, 280);
     }
@@ -475,7 +475,7 @@ class Play {
       const y = hitY - (n.t - t) * pps;
       if (y < -60) break;
       if (n.done && !(n.dur > 0 && n.miss)) continue;
-      const col = n.lane === 0 || n.lane === 3 ? s.color : s.color2, nx = x0 + n.lane * lw;
+      const col = n.lane < 2 ? s.color2 : s.color, nx = x0 + n.lane * lw;
       if (n.dur > 0) {
         const yEnd = hitY - (n.t + n.dur - t) * pps, yS = n.holding ? hitY : y;
         if (yS < -60 && yEnd < -60) continue;
@@ -491,11 +491,16 @@ class Play {
     c.shadowColor = s.color; c.shadowBlur = 16 + pulse * 14; c.fillStyle = '#fff'; c.fillRect(x0, hitY - 2, lw * 4, 4); c.shadowBlur = 0;
     // 키 표시
     for (let i = 0; i < 4; i++) {
-      const col = i === 0 || i === 3 ? s.color : s.color2, x = x0 + i * lw;
+      const col = i < 2 ? s.color2 : s.color, x = x0 + i * lw;
       c.fillStyle = this.held[i] ? col + '66' : 'rgba(255,255,255,0.04)'; c.fillRect(x + 3, hitY + 10, lw - 6, H - hitY - 18);
       c.fillStyle = this.held[i] ? '#fff' : '#a99bbd'; c.font = `bold ${L.mob ? 15 : 18}px system-ui, sans-serif`; c.textAlign = 'center';
       if (!L.mob || !touchMode) c.fillText(KEY_LABEL[i], x + lw / 2, hitY + 40);
     }
+    // 왼손 = 박자, 오른손 = 멜로디
+    c.font = `bold ${L.mob ? 11 : 12}px system-ui, sans-serif`; c.textAlign = 'center';
+    c.fillStyle = s.color2; c.fillText('♪ 박자', x0 + lw, hitY + (L.mob && touchMode ? 40 : 64));
+    c.fillStyle = s.color; c.fillText('♫ 멜로디', x0 + lw * 3, hitY + (L.mob && touchMode ? 40 : 64));
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(x0 + lw * 2 - 1, 0, 2, H);
     // 파티클
     for (const f of this.fx) { c.globalAlpha = clamp(f.life * 2, 0, 1); c.fillStyle = f.col; c.fillRect(x0 + f.lane * lw + lw / 2 + f.x - 2, hitY + f.y - 2, 4, 4); }
     c.globalAlpha = 1;
