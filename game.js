@@ -18,10 +18,10 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const params = new URLSearchParams(location.search);
 
 const synth = new Synth();
-const canvas = $('c'), ctx = canvas.getContext('2d');
+const canvas = $('c'), ctx = canvas.getContext('2d', { alpha: false });
 let W = 0, H = 0, DPR = 1;
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  W = innerWidth; H = innerHeight; DPR = Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.4e6 / (W * H))));
   canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
 }
 addEventListener('resize', resize); resize();
@@ -438,85 +438,115 @@ class Play {
     setTimeout(() => synth.stop(), gaveUp ? 0 : 600);
     showResult();
   }
-  // ---------- 그리기 ----------
+  // ---------- 그리기 (최적화: 변하지 않는 부분은 미리 그려 두고 복사만) ----------
   layout() {
+    const key = W + 'x' + H + '@' + DPR;
+    if (this._L && this._L.key === key) return this._L;
     const mob = W < 700;
     const fr = mob ? 6 : 16;
     const lw = mob ? (W - fr * 2 - 4) / 4 : clamp((W - 420) / 4, 66, 94);
-    const gw = lw * 4, x0 = W / 2 - gw / 2;
-    const scoreH = mob ? 0 : 54, keyH = mob ? 96 : 66, under = mob ? 44 : 38; // 판정선 아래로 노트가 조금 더 지나가는 공간
+    const gw = lw * 4, x0 = Math.round(W / 2 - gw / 2);
+    const scoreH = mob ? 0 : 54, keyH = mob ? 96 : 66, under = mob ? 44 : 38;
     const panelTop = H - scoreH - keyH;
-    return { mob, fr, lw, gw, x0, hitY: panelTop - under, panelTop, keyH, scoreH, pps: 260 + opts.speed * 110 };
+    const nh = Math.max(12, Math.min(20, lw * 0.2));
+    this._L = { key, mob, fr, lw, gw, x0, hitY: panelTop - under, panelTop, keyH, scoreH, nh };
+    this.buildLayers(this._L);
+    return this._L;
   }
-  drawBGA(t, beat, pulse) {
+  // 배경 그라데이션 / 기어(프레임·레인·키 패널·점수판)를 한 번만 그려 둠
+  buildLayers(L) {
+    const s = this.song, { mob, fr, lw, gw, x0, hitY, panelTop, keyH, scoreH } = L;
+    const gx = x0 - fr, gwid = gw + fr * 2;
+    const [gear, q] = mkCanvas(gwid, H); q.translate(-gx, 0);
+    for (const side of [0, 1]) {
+      const fx = side ? x0 + gw : x0 - fr;
+      const mg = q.createLinearGradient(fx, 0, fx + fr, 0);
+      mg.addColorStop(0, side ? '#9aa3b5' : '#2b303c'); mg.addColorStop(0.5, '#5c6577'); mg.addColorStop(1, side ? '#2b303c' : '#9aa3b5');
+      q.fillStyle = mg; q.fillRect(fx, 0, fr, H);
+    }
+    q.fillStyle = '#05060b'; q.fillRect(x0, 0, gw, panelTop);
+    q.fillStyle = 'rgba(255,255,255,0.03)'; q.fillRect(x0, hitY, gw, panelTop - hitY);
+    for (let i = 1; i < 4; i++) { q.fillStyle = '#171b27'; q.fillRect(x0 + i * lw - 1, 0, 2, panelTop); }
+    q.fillStyle = '#1a1e2a'; q.fillRect(x0, 0, gw, 5);
+    // 판정선 (빛 번짐 포함)
+    const jl = q.createLinearGradient(x0, 0, x0 + gw, 0);
+    jl.addColorStop(0, '#3cb9ff'); jl.addColorStop(0.5, '#ffffff'); jl.addColorStop(1, '#3cb9ff');
+    const [jcv, jq] = mkCanvas(gw + 40, 40); jq.translate(-(x0 - 20), -(hitY - 20));
+    jq.shadowColor = '#3cb9ff'; jq.shadowBlur = 14; jq.fillStyle = jl; jq.fillRect(x0, hitY - 2, gw, 4); jq.shadowBlur = 0;
+    L.jline = jcv;
+    // 키 패널
+    const kp = q.createLinearGradient(0, panelTop, 0, panelTop + keyH); kp.addColorStop(0, '#2a2f3b'); kp.addColorStop(1, '#11141b');
+    q.fillStyle = kp; q.fillRect(x0 - fr, panelTop, gw + fr * 2, keyH);
+    for (let i = 0; i < 4; i++) {
+      const x = x0 + i * lw + 5, y = panelTop + 9, w = lw - 10, h = keyH - 18;
+      const kg = q.createLinearGradient(0, y, 0, y + h); kg.addColorStop(0, '#3a4050'); kg.addColorStop(1, '#1b1f29');
+      q.fillStyle = kg; rr(q, x, y, w, h, 6); q.fill(); q.strokeStyle = '#4a5164'; q.lineWidth = 1; q.stroke();
+    }
+    if (!mob) {
+      const sy = panelTop + keyH;
+      q.fillStyle = '#0b0d13'; q.fillRect(x0 - fr, sy, gw + fr * 2, scoreH);
+      q.fillStyle = '#5c6577'; q.font = 'bold 10px system-ui, sans-serif'; q.textAlign = 'left'; q.fillText('SCORE', x0 - fr + 10, sy + 16);
+      q.textAlign = 'right'; q.fillText('RATE', x0 + gw + fr - 10, sy + 16);
+    }
+    // 피버 게이지 틀
+    L.fg = { x: mob ? x0 + gw - 4 : x0 + gw + 4, w: mob ? 4 : fr - 8, top: 60, bot: hitY - 20 };
+    q.fillStyle = '#0b0d13'; q.fillRect(L.fg.x, L.fg.top, L.fg.w, L.fg.bot - L.fg.top);
+    L.gear = gear; L.gearX = gx;
+    // 콤보 숫자용 그라데이션 (매 프레임 새로 만들지 않음)
+    L.comboGrad = ctx.createLinearGradient(0, -48, 0, 4); L.comboGrad.addColorStop(0, '#ffffff'); L.comboGrad.addColorStop(1, '#9fdcff');
+    L.progGrad = ctx.createLinearGradient(x0, 0, x0 + gw, 0); L.progGrad.addColorStop(0, '#3cb9ff'); L.progGrad.addColorStop(1, '#eef3ff');
+  }
+  drawBGA(t, beat, pulse, L) {
     const c = ctx, s = this.song;
-    const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#05040b'); g.addColorStop(1, '#120a1e');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    // 움직이는 사선 무늬
-    c.save(); c.globalAlpha = 0.05 + pulse * 0.05; c.fillStyle = s.color2;
-    for (let i = 0; i < 12; i++) {
-      const x = ((i * 170 + t * 90) % (W + 600)) - 300;
-      c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 60, 0); c.lineTo(x - 240, H); c.lineTo(x - 300, H); c.fill();
+    c.fillStyle = '#0b0812'; c.fillRect(0, 0, W, H);
+    // 효과는 기어(레인) 바깥에만 그림 — 가려지는 곳은 아예 안 그려서 가볍게
+    const gl = L.x0 - L.fr, gr = L.x0 + L.gw + L.fr;
+    if (gl < 8) return;
+    c.save(); c.beginPath(); c.rect(0, 0, gl, H); c.rect(gr, 0, W - gr, H); c.clip();
+    c.globalAlpha = 0.05 + pulse * 0.05; c.fillStyle = s.color2; c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const x = ((i * 190 + t * 90) % (W + 600)) - 300;
+      c.moveTo(x, 0); c.lineTo(x + 60, 0); c.lineTo(x - 240, H); c.lineTo(x - 300, H); c.closePath();
+    }
+    c.fill();
+    const cx = W / 2, cy = H * 0.42, R = Math.max(W, H) * 0.6; c.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      const ph = (beat / 2 + i / 4) % 1;
+      c.strokeStyle = i % 2 ? s.color : s.color2; c.globalAlpha = (1 - ph) * 0.25;
+      c.beginPath(); c.arc(cx, cy, 40 + ph * R, 0, Math.PI * 2); c.stroke();
     }
     c.restore();
-    // 박자에 맞춰 퍼지는 원
-    const cx = W / 2, cy = H * 0.42;
-    for (let i = 0; i < 6; i++) {
-      const ph = (beat / 2 + i / 6) % 1;
-      c.strokeStyle = i % 2 ? s.color : s.color2; c.globalAlpha = (1 - ph) * 0.22; c.lineWidth = 2 + (1 - ph) * 4;
-      c.beginPath(); c.arc(cx, cy, 40 + ph * Math.max(W, H) * 0.6, 0, Math.PI * 2); c.stroke();
-    }
-    c.globalAlpha = 1;
-    if (this.feverLv >= 2) { c.fillStyle = FEVER_COL[this.feverLv]; c.globalAlpha = 0.06 + pulse * 0.08; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   }
   draw() {
-    const c = ctx, L = this.layout(), { lw, gw, x0, hitY, pps, fr, mob, keyH, panelTop } = L, s = this.song;
+    const c = ctx, L = this.layout(), { lw, gw, x0, hitY, fr, mob, keyH, panelTop, nh } = L, s = this.song;
+    const pps = 260 + opts.speed * 110;
     const t = this.paused ? this.lastT : this.now();
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     const beat = Math.max(0, t) * s.bpm / 60, ph = beat - Math.floor(beat), pulse = t >= 0 && t < s.length ? Math.pow(1 - ph, 3) : 0;
-    this.drawBGA(t, beat, pulse);
-    // ---- 기어 프레임 (메탈) ----
+    this.drawBGA(t, beat, pulse, L);
     const fever = this.feverLv >= 2 ? FEVER_COL[this.feverLv] : null;
-    if (fever) { c.shadowColor = fever; c.shadowBlur = 24 + pulse * 20; }
-    for (const side of [0, 1]) {
-      const fx = side ? x0 + gw : x0 - fr;
-      const mg = c.createLinearGradient(fx, 0, fx + fr, 0);
-      mg.addColorStop(0, side ? '#9aa3b5' : '#2b303c'); mg.addColorStop(0.5, '#5c6577'); mg.addColorStop(1, side ? '#2b303c' : '#9aa3b5');
-      c.fillStyle = mg; c.fillRect(fx, 0, fr, H);
+    c.drawImage(L.gear, L.gearX, 0, gw + fr * 2, H);
+    if (fever) { // 피버: 프레임 테두리만 색으로
+      c.globalAlpha = 0.5 + pulse * 0.5; c.fillStyle = fever;
+      c.fillRect(x0 - fr - 3, 0, 3, panelTop); c.fillRect(x0 + gw + fr, 0, 3, panelTop); c.globalAlpha = 1;
     }
-    c.shadowBlur = 0;
-    // ---- 레인 ----
-    c.fillStyle = 'rgba(3,4,9,0.93)'; c.fillRect(x0, 0, gw, panelTop);
-    c.fillStyle = 'rgba(255,255,255,0.03)'; c.fillRect(x0, hitY, gw, panelTop - hitY);
-    for (let i = 1; i < 4; i++) { c.fillStyle = '#171b27'; c.fillRect(x0 + i * lw - 1, 0, 2, panelTop); }
-    // 진행 바 (기어 위쪽)
-    c.fillStyle = '#1a1e2a'; c.fillRect(x0, 0, gw, 5);
-    const pg = c.createLinearGradient(x0, 0, x0 + gw, 0); pg.addColorStop(0, '#3cb9ff'); pg.addColorStop(1, '#eef3ff');
-    c.fillStyle = pg; c.fillRect(x0, 0, gw * clamp(t / s.length, 0, 1), 5);
+    c.fillStyle = L.progGrad; c.fillRect(x0, 0, gw * clamp(t / s.length, 0, 1), 5);
     // 마디선
     const spb = 60 / s.bpm, b0 = Math.ceil(t / spb), b1 = Math.floor((t + hitY / pps) / spb);
-    for (let b = Math.max(0, b0); b <= b1; b++) {
-      if (b % 4) continue;
-      const y = hitY - (b * spb - t) * pps;
-      c.fillStyle = 'rgba(255,255,255,0.13)'; c.fillRect(x0, y, gw, 1);
-    }
+    c.fillStyle = 'rgba(255,255,255,0.13)';
+    for (let b = Math.max(0, b0); b <= b1; b++) { if (b % 4) continue; c.fillRect(x0, hitY - (b * spb - t) * pps, gw, 1); }
     // 누름 빛기둥
+    const beamH = hitY * 0.65;
     for (let i = 0; i < 4; i++) {
       if (!this.held[i] && this.flash[i] <= 0) continue;
-      const a = this.held[i] ? 0.5 : this.flash[i] * 0.5, col = LANE_COL[i];
-      const gr = c.createLinearGradient(0, hitY, 0, hitY * 0.35);
-      gr.addColorStop(0, hexA(col, a)); gr.addColorStop(1, hexA(col, 0));
-      c.fillStyle = gr; c.fillRect(x0 + i * lw + 1, hitY * 0.35, lw - 2, hitY * 0.65);
+      c.globalAlpha = this.held[i] ? 1 : this.flash[i];
+      c.drawImage(beamSprite(LANE_COL[i], lw - 2, beamH).cv, x0 + i * lw + 1, hitY - beamH, lw - 2, beamH);
     }
-    // ---- 판정선 (노트가 이 선에 겹칠 때 치기) ----
-    const jl = c.createLinearGradient(x0, 0, x0 + gw, 0);
-    jl.addColorStop(0, '#3cb9ff'); jl.addColorStop(0.5, '#ffffff'); jl.addColorStop(1, '#3cb9ff');
-    c.shadowColor = fever || '#3cb9ff'; c.shadowBlur = 12 + pulse * 10;
-    c.fillStyle = jl; c.fillRect(x0, hitY - 2, gw, 4); c.shadowBlur = 0;
+    c.globalAlpha = 1;
+    c.drawImage(L.jline, x0 - 20, hitY - 20, gw + 40, 40);
     // ---- 노트 ----
-    const nh = Math.max(12, Math.min(20, lw * 0.2));
     c.save(); c.beginPath(); c.rect(x0, 0, gw, panelTop); c.clip();
+    const head = [0, 1, 2, 3].map(i => noteSprite(LANE_COL[i], lw, nh, false));
     for (let i = this.first; i < this.notes.length; i++) {
       const n = this.notes[i];
       const y = hitY - (n.t - t) * pps;
@@ -527,66 +557,48 @@ class Play {
         const yEnd = hitY - (n.t + n.dur - t) * pps, yS = n.holding ? hitY : y;
         if (yS < -60 && yEnd < -60) continue;
         const bx = nx + lw * 0.12, bw = lw * 0.76;
-        const bg = c.createLinearGradient(bx, 0, bx + bw, 0);
-        const ca = n.miss ? 0.18 : n.holding ? 0.85 : 0.6;
-        bg.addColorStop(0, hexA(col, ca * 0.6)); bg.addColorStop(0.5, hexA(col, ca)); bg.addColorStop(1, hexA(col, ca * 0.6));
-        c.fillStyle = n.miss ? 'rgba(120,120,130,0.3)' : bg; c.fillRect(bx, yEnd, bw, yS - yEnd);
+        c.globalAlpha = n.miss ? 0.25 : n.holding ? 0.9 : 0.65;
+        c.drawImage(n.miss ? bodySprite('#787882', bw).cv : bodySprite(col, bw).cv, bx, yEnd, bw, Math.max(0, yS - yEnd));
+        c.globalAlpha = 1;
         c.fillStyle = n.miss ? '#777' : col; c.fillRect(bx, yEnd - 3, bw, 4);
-        if (n.holding) { this.drawHead(nx, hitY, lw, nh, col, true); continue; }
+        if (n.holding) { const hs = noteSprite(col, lw, nh, true); c.drawImage(hs.cv, nx - hs.pad + 2, hitY - nh / 2 - hs.pad, hs.w, hs.h); continue; }
         if (n.miss) continue;
       }
-      if (!n.hit) this.drawHead(nx, y, lw, nh, col, false);
+      if (!n.hit) { const hs = head[n.lane]; c.drawImage(hs.cv, nx - hs.pad + 2, y - nh / 2 - hs.pad, hs.w, hs.h); }
     }
     c.restore();
     // 판정 폭발
     for (let i = 0; i < 4; i++) {
       if (this.flash[i] <= 0) continue;
-      const f = this.flash[i], cx = x0 + i * lw + lw / 2;
-      c.globalAlpha = f; c.strokeStyle = '#fff'; c.lineWidth = 3 * f;
-      c.beginPath(); c.ellipse(cx, hitY, lw * (0.9 - f * 0.4), 18 * (1.4 - f * 0.6), 0, 0, Math.PI * 2); c.stroke();
-      const rg = c.createRadialGradient(cx, hitY, 0, cx, hitY, lw * 0.7);
-      rg.addColorStop(0, hexA(LANE_COL[i], 0.9 * f)); rg.addColorStop(1, hexA(LANE_COL[i], 0));
-      c.fillStyle = rg; c.fillRect(cx - lw, hitY - lw, lw * 2, lw * 2);
-      c.globalAlpha = 1;
+      const f = this.flash[i], cx = x0 + i * lw + lw / 2, fs = flashSprite(LANE_COL[i], lw);
+      c.globalAlpha = f; c.drawImage(fs.cv, cx - lw, hitY - lw, lw * 2, lw * 2);
+      c.strokeStyle = '#fff'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(cx, hitY, lw * (0.9 - f * 0.4), 16 * (1.4 - f * 0.6), 0, 0, Math.PI * 2); c.stroke();
     }
-    for (const f of this.fx) { c.globalAlpha = clamp(f.life * 2, 0, 1); c.fillStyle = f.col; c.fillRect(x0 + f.lane * lw + lw / 2 + f.x - 2, hitY + f.y - 2, 4, 4); }
     c.globalAlpha = 1;
-    // ---- 키 패널 ----
-    const kp = c.createLinearGradient(0, panelTop, 0, panelTop + keyH);
-    kp.addColorStop(0, '#2a2f3b'); kp.addColorStop(1, '#11141b');
-    c.fillStyle = kp; c.fillRect(x0 - fr, panelTop, gw + fr * 2, keyH);
+    for (const f of this.fx) { if (hitY + f.y > panelTop - 2) continue; c.globalAlpha = clamp(f.life * 2, 0, 1); c.fillStyle = f.col; c.fillRect(x0 + f.lane * lw + lw / 2 + f.x - 2, hitY + f.y - 2, 4, 4); }
+    c.globalAlpha = 1;
+    // 눌린 키
     for (let i = 0; i < 4; i++) {
       const x = x0 + i * lw + 5, y = panelTop + 9, w = lw - 10, h = keyH - 18, on = this.held[i];
-      const kg = c.createLinearGradient(0, y, 0, y + h);
-      if (on) { kg.addColorStop(0, '#ffffff'); kg.addColorStop(1, LANE_COL[i]); } else { kg.addColorStop(0, '#3a4050'); kg.addColorStop(1, '#1b1f29'); }
-      c.fillStyle = kg; rr(c, x, y, w, h, 6); c.fill();
-      c.strokeStyle = on ? '#fff' : '#4a5164'; c.lineWidth = 1; c.stroke();
+      if (on) c.drawImage(keySprite(LANE_COL[i], w, h).cv, x, y, w, h);
       if (!mob || !touchMode) { c.fillStyle = on ? '#0a0c12' : '#8a93a6'; c.font = 'bold 15px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(KEY_LABEL[i], x + w / 2, y + h / 2 + 5); }
     }
     // ---- 점수 ----
     if (!mob) {
       const sy = panelTop + keyH;
-      c.fillStyle = '#0b0d13'; c.fillRect(x0 - fr, sy, gw + fr * 2, L.scoreH - 3);
-      c.fillStyle = '#5c6577'; c.font = 'bold 10px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText('SCORE', x0 - fr + 10, sy + 16);
       this.drawDigits(x0 - fr + 10, sy + 42, this.score, 7, 26, '#eef3ff');
-      c.textAlign = 'right'; c.fillStyle = '#5c6577'; c.font = 'bold 10px system-ui, sans-serif'; c.fillText('RATE', x0 + gw + fr - 10, sy + 16);
-      c.fillStyle = '#eef3ff'; c.font = '800 20px system-ui, sans-serif'; c.fillText(this.acc.toFixed(2) + '%', x0 + gw + fr - 10, sy + 40);
+      c.textAlign = 'right'; c.fillStyle = '#eef3ff'; c.font = '800 20px system-ui, sans-serif'; c.fillText(this.acc.toFixed(2) + '%', x0 + gw + fr - 10, sy + 40);
     } else {
       c.textAlign = 'right'; c.font = '800 18px system-ui, sans-serif'; c.fillStyle = '#eef3ff';
       c.fillText(String(this.score).padStart(7, '0'), W - 12, 30);
       c.font = '12px system-ui, sans-serif'; c.fillStyle = '#9aa3b5'; c.fillText(this.acc.toFixed(2) + '%', W - 12, 46);
     }
-    // ---- 피버 게이지 (오른쪽 프레임) ----
+    // ---- 피버 게이지 ----
     {
-      const gx = mob ? x0 + gw - 4 : x0 + gw + 4, gwid = mob ? 4 : fr - 8, top = 60, bot = hitY - 20, hgt = bot - top;
-      c.fillStyle = '#0b0d13'; c.fillRect(gx, top, gwid, hgt);
-      const fc = FEVER_COL[this.feverLv] || '#3cb9ff';
-      c.fillStyle = fc; c.fillRect(gx, bot - hgt * this.feverG, gwid, hgt * this.feverG);
-      if (this.feverLv >= 2) {
-        c.save(); c.translate(mob ? x0 + gw - 16 : x0 + gw + fr / 2, top - 12); c.textAlign = 'center';
-        c.font = `900 ${mob ? 12 : 14}px system-ui, sans-serif`; c.fillStyle = fc; c.shadowColor = fc; c.shadowBlur = 10;
-        c.fillText('FEVER x' + this.feverLv, mob ? -20 : 0, 0); c.restore();
-      }
+      const G = L.fg, hgt = G.bot - G.top, fc = FEVER_COL[this.feverLv] || '#3cb9ff';
+      c.fillStyle = fc; c.fillRect(G.x, G.bot - hgt * this.feverG, G.w, hgt * this.feverG);
+      if (this.feverLv >= 2) { const fs = textSprite('FEVER x' + this.feverLv, `900 ${mob ? 12 : 14}px system-ui, sans-serif`, fc); c.drawImage(fs.cv, (mob ? x0 + gw - 36 : x0 + gw + fr / 2) - fs.w / 2, G.top - 12 - fs.h / 2 - 4, fs.w, fs.h); }
     }
     // ---- 콤보 & 판정 ----
     const cy = hitY * 0.36;
@@ -595,34 +607,20 @@ class Play {
       const sc = 1 + this.comboPop * 0.22;
       c.font = 'bold 13px system-ui, sans-serif'; c.fillStyle = '#9aa3b5'; c.fillText('C O M B O', W / 2, cy - (mob ? 62 : 72));
       c.save(); c.translate(W / 2, cy); c.scale(sc, sc);
-      const cg = c.createLinearGradient(0, -48, 0, 4); cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, fever || '#9fdcff');
-      c.font = `900 ${mob ? 56 : 66}px system-ui, sans-serif`; c.fillStyle = cg; c.shadowColor = fever || '#3cb9ff'; c.shadowBlur = 14;
-      c.fillText(this.combo, 0, 0); c.restore(); c.shadowBlur = 0;
+      c.font = `900 ${mob ? 56 : 66}px system-ui, sans-serif`;
+      c.lineWidth = 6; c.strokeStyle = fever ? hexA(fever, 0.35) : 'rgba(60,185,255,0.3)'; c.strokeText(this.combo, 0, 0);
+      c.fillStyle = L.comboGrad; c.fillText(this.combo, 0, 0); c.restore();
     }
     if (this.pop) {
       const p = this.pop, a = clamp(p.life * 1.6, 0, 1), sc = 1 + Math.max(0, p.life - 0.82) * 2;
-      c.save(); c.globalAlpha = a; c.translate(W / 2, cy + 58); c.scale(sc, sc); c.textAlign = 'left';
-      if (p.k === BRK) {
-        c.font = `900 ${mob ? 32 : 38}px system-ui, sans-serif`; c.textAlign = 'center';
-        c.fillStyle = '#ff3b5c'; c.shadowColor = '#ff3b5c'; c.shadowBlur = 16; c.fillText('BREAK', 0, 0);
-      } else {
-        const big = `${GRADE_PCT[p.k]}%`, fs1 = mob ? 15 : 17, fs2 = mob ? 32 : 38;
-        c.font = `900 ${fs1}px system-ui, sans-serif`; const w1 = c.measureText('MAX ').width;
-        c.font = `900 ${fs2}px system-ui, sans-serif`; const w2 = c.measureText(big).width;
-        const x = -(w1 + w2) / 2, col = JCOL(p.k);
-        const jg = c.createLinearGradient(0, -fs2, 0, 0); jg.addColorStop(0, '#ffffff'); jg.addColorStop(1, col);
-        c.shadowColor = col; c.shadowBlur = 14; c.fillStyle = jg;
-        c.font = `900 ${fs1}px system-ui, sans-serif`; c.fillText('MAX', x, 0);
-        c.font = `900 ${fs2}px system-ui, sans-serif`; c.fillText(big, x + w1, 0);
-      }
-      c.shadowBlur = 0;
-      if (p.fs) { c.textAlign = 'center'; c.font = 'bold 12px system-ui, sans-serif'; c.fillStyle = p.fs === 'FAST' ? '#3cb9ff' : '#ff8a1f'; c.fillText(p.fs, 0, 20); }
-      c.restore();
+      const js = judgeSprite(p.k, mob);
+      c.globalAlpha = a; c.drawImage(js.cv, W / 2 - js.w * sc / 2, cy + 58 - js.base * sc, js.w * sc, js.h * sc);
+      if (p.fs) { c.textAlign = 'center'; c.font = 'bold 12px system-ui, sans-serif'; c.fillStyle = p.fs === 'FAST' ? '#3cb9ff' : '#ff8a1f'; c.fillText(p.fs, W / 2, cy + 78); }
+      c.globalAlpha = 1;
     }
     // ---- 곡 정보 (PC) ----
     if (!mob) {
       const d = DIFFS[this.diff];
-      c.textAlign = 'left';
       c.fillStyle = d.color; rr(c, 16, 56, 44, 40, 6); c.fill();
       c.fillStyle = '#0b0d13'; c.font = '900 12px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(d.short, 38, 72);
       c.font = '900 17px system-ui, sans-serif'; c.fillText(this.chart.level, 38, 90);
@@ -630,14 +628,13 @@ class Play {
       c.fillStyle = '#9aa3b5'; c.font = '12px system-ui, sans-serif'; c.fillText(`${s.sub} · ${s.bpm} BPM · SPEED ${opts.speed.toFixed(1)}`, 70, 92);
     }
     if (!room.solo) this.drawBoard(L);
-    // ---- 시작 전 소개 ----
     if (t < 0) this.drawIntro(t, L);
   }
   drawDigits(x, y, v, n, size, col) {
-    const c = ctx, str = String(v).padStart(n, '0'), lead = str.length - String(v).length;
+    const c = ctx, str = String(v), pad = '0'.repeat(Math.max(0, n - str.length));
     c.font = `800 ${size}px ui-monospace, Consolas, monospace`; c.textAlign = 'left';
-    const cw = c.measureText('0').width;
-    for (let i = 0; i < str.length; i++) { c.fillStyle = i < lead ? '#2c3242' : col; c.fillText(str[i], x + i * cw, y); }
+    c.fillStyle = '#2c3242'; c.fillText(pad, x, y);
+    c.fillStyle = col; c.fillText(str, x + c.measureText(pad).width, y);
   }
   drawIntro(t, L) {
     const c = ctx, s = this.song, d = DIFFS[this.diff];
@@ -651,15 +648,6 @@ class Play {
     c.fillStyle = (-t) % 0.5 < 0.25 ? '#fff' : '#3cb9ff'; c.font = '900 14px system-ui, sans-serif';
     c.fillText(-t < 0.6 ? 'GO!' : touchMode ? 'READY · 줄을 터치' : 'READY', cx, cy + 48);
     c.globalAlpha = 1;
-  }
-  drawHead(x, y, lw, nh, col, glow) {
-    const c = ctx, nx = x + 2, w = lw - 4;
-    const g = c.createLinearGradient(0, y - nh / 2, 0, y + nh / 2);
-    g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, col); g.addColorStop(1, shade(col, 0.55));
-    c.shadowColor = col; c.shadowBlur = glow ? 22 : 6;
-    c.fillStyle = g; c.fillRect(nx, y - nh / 2, w, nh); c.shadowBlur = 0;
-    c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(nx + 3, y - nh / 2 + 2, w - 6, 2);
-    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1; c.strokeRect(nx + 0.5, y - nh / 2 + 0.5, w - 1, nh - 1);
   }
   drawBoard(L) {
     const c = ctx, arr = [...room.players.values()].filter(p => p.st === 'play' || p.st === 'done');
@@ -683,6 +671,82 @@ const LANE_COL = ['#eef3ff', '#3cb9ff', '#3cb9ff', '#eef3ff'];
 const FEVER_COL = [null, '#3cb9ff', '#7dff6a', '#ffc83d', '#ff8a1f', '#ff3bd4'];
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${clamp(a, 0, 1)})`; }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16); return `rgb(${Math.round((n >> 16) * k)},${Math.round(((n >> 8) & 255) * k)},${Math.round((n & 255) * k)})`; }
+// ---------- 미리 그려 두는 그림(스프라이트) ----------
+function mkCanvas(w, h) {
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.ceil(w * DPR)); cv.height = Math.max(1, Math.ceil(h * DPR));
+  const g = cv.getContext('2d'); g.scale(DPR, DPR); return [cv, g];
+}
+const spriteCache = new Map();
+function sprite(key, w, h, paint, extra) {
+  const k = key + '|' + DPR + '|' + w.toFixed(1) + '|' + h.toFixed(1);
+  let s = spriteCache.get(k);
+  if (!s) {
+    if (spriteCache.size > 200) spriteCache.clear();
+    const [cv, g] = mkCanvas(w, h); paint(g, w, h);
+    s = Object.assign({ cv, w, h }, extra || {}); spriteCache.set(k, s);
+  }
+  return s;
+}
+function noteSprite(col, lw, nh, glow) {
+  const pad = glow ? 16 : 6, w = lw - 4 + pad * 2, h = nh + pad * 2;
+  return sprite('note' + col + glow, w, h, g => {
+    const x = pad, y = pad, nw = lw - 4;
+    const gr = g.createLinearGradient(0, y, 0, y + nh);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, col); gr.addColorStop(1, shade(col, 0.55));
+    g.shadowColor = col; g.shadowBlur = glow ? 18 : 5; g.fillStyle = gr; g.fillRect(x, y, nw, nh); g.shadowBlur = 0;
+    g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x + 3, y + 2, nw - 6, 2);
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, nw - 1, nh - 1);
+  }, { pad });
+}
+function bodySprite(col, bw) {
+  return sprite('body' + col, bw, 4, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, hexA(col, 0.6)); gr.addColorStop(0.5, hexA(col, 1)); gr.addColorStop(1, hexA(col, 0.6));
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+}
+function beamSprite(col, w, h) {
+  return sprite('beam' + col, w, h, g => {
+    const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, hexA(col, 0.5)); gr.addColorStop(1, hexA(col, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+}
+function flashSprite(col, lw) {
+  return sprite('flash' + col, lw * 2, lw * 2, (g, w) => {
+    const r = w / 2, gr = g.createRadialGradient(r, r, 0, r, r, lw * 0.7);
+    gr.addColorStop(0, hexA(col, 0.9)); gr.addColorStop(1, hexA(col, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, w, w);
+  });
+}
+function keySprite(col, w, h) {
+  return sprite('key' + col, w, h, g => {
+    const kg = g.createLinearGradient(0, 0, 0, h); kg.addColorStop(0, '#ffffff'); kg.addColorStop(1, col);
+    g.fillStyle = kg; rr(g, 0.5, 0.5, w - 1, h - 1, 6); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke();
+  });
+}
+function textSprite(text, font, col) {
+  ctx.font = font; const tw = ctx.measureText(text).width, pad = 12;
+  return sprite('txt' + text + font + col, tw + pad * 2, 40, g => {
+    g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 10;
+    g.fillText(text, (tw + pad * 2) / 2, 20);
+  });
+}
+// 판정 글자 ("MAX 100%", "BREAK") — 빛 번짐까지 미리 그려 둠
+function judgeSprite(k, mob) {
+  const fs1 = mob ? 15 : 17, fs2 = mob ? 32 : 38, pad = 18, H2 = fs2 + pad * 2;
+  ctx.font = `900 ${fs1}px system-ui, sans-serif`; const w1 = ctx.measureText('MAX ').width;
+  const big = k === BRK ? 'BREAK' : `${GRADE_PCT[k]}%`;
+  ctx.font = `900 ${fs2}px system-ui, sans-serif`; const w2 = ctx.measureText(big).width;
+  const tw = (k === BRK ? 0 : w1) + w2 + pad * 2;
+  return sprite('judge' + k + mob, tw, H2, g => {
+    const col = k === BRK ? '#ff3b5c' : JCOL(k), base = pad + fs2 * 0.85;
+    const jg = g.createLinearGradient(0, base - fs2, 0, base); jg.addColorStop(0, '#ffffff'); jg.addColorStop(1, col);
+    g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = k === BRK ? col : jg; g.textAlign = 'left';
+    if (k !== BRK) { g.font = `900 ${fs1}px system-ui, sans-serif`; g.fillText('MAX', pad, base); }
+    g.font = `900 ${fs2}px system-ui, sans-serif`; g.fillText(big, pad + (k === BRK ? 0 : w1), base);
+  }, { base: pad + fs2 * 0.85 });
+}
 function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
 
 function startPlay(songIdx) {

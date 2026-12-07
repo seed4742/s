@@ -230,10 +230,10 @@ class Synth {
     this.newBus(song);
     let i = 0; while (i < ev.length && ev[i].t < fromTime) i++;
     const tick = () => {
-      const now = this.ctx.currentTime, until = now + 0.25 - t0;
+      const now = this.ctx.currentTime, until = now + 0.5 - t0;
       while (i < ev.length && ev[i].t <= until) { const e = ev[i++]; const at = t0 + e.t; if (at >= now - 0.01) this.play(e, Math.max(at, now), song); }
     };
-    tick(); this.sched = setInterval(tick, 40);
+    tick(); this.sched = setInterval(tick, 50);
   }
   stop() {
     if (this.sched) { clearInterval(this.sched); this.sched = null; }
