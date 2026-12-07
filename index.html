@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0b0812">
+<meta name="theme-color" content="#07080d">
 <title>PULSE LINK</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,54 +13,59 @@
 <!-- 메인 메뉴 -->
 <div id="menu" class="screen">
   <div class="panel">
-    <h1>PULSE<span>LINK</span></h1>
-    <p class="sub">친구와 같은 곡, 같은 박자. 누가 더 정확할까?</p>
-    <label>닉네임</label>
+    <div class="logo"><span class="l1">PULSE</span><span class="l2">LINK</span><small>4 BUTTON · ONLINE RHYTHM</small></div>
+    <label>PLAYER NAME</label>
     <input id="name" maxlength="12" placeholder="이름 입력">
-    <label>색상</label>
+    <label>COLOR</label>
     <div id="colors"></div>
-    <button id="btnSolo" class="primary">혼자 하기</button>
-    <button id="btnHost" class="wide">방 만들기 (멀티)</button>
+    <button id="btnSolo" class="primary">FREE STYLE <small>혼자 하기</small></button>
+    <button id="btnHost" class="primary alt">ONLINE <small>방 만들기</small></button>
     <div class="row">
       <input id="code" maxlength="5" placeholder="방 코드" autocomplete="off">
       <button id="btnJoin">참가</button>
     </div>
     <p id="status"></p>
     <div class="help">
-      <div><b>D F J K</b> (또는 ← ↓ ↑ →) 로 4줄 노트 치기 · 모바일은 줄을 터치</div>
-      <div>왼손 <b>D F</b> = 드럼·베이스 박자 (킥 D, 스네어 F) · 오른손 <b>J K</b> = 멜로디 (음이 올라가면 K, 내려가면 J)</div>
-      <div>판정: <b>MAX 100%</b>(±41.67ms) → 1프레임 벗어날 때마다 90% … 1% → <b>BREAK</b> · 긴 노트는 끝까지 누르기 (일찍 떼면 BREAK)</div>
-      <div>멀티: 방장이 곡을 고르고 시작 → 모두 같은 곡을 동시에 플레이, 실시간 순위 대결</div>
+      <div><b>D F J K</b> (또는 ← ↓ ↑ →) · 모바일은 줄을 터치</div>
+      <div>노트는 곡의 <b>멜로디와 드럼·베이스 박자</b>에서 그대로 만들어져요</div>
+      <div>판정: <b>MAX 100%</b>(±41.67ms) → 1프레임마다 90% … 1% → <b>BREAK</b> · 롱노트는 끝까지 누르기</div>
+      <div>온라인: 방장이 곡을 고르고 시작 → 모두 같은 곡을 동시에, 실시간 순위 대결</div>
     </div>
   </div>
 </div>
 
-<!-- 로비 (곡 선택) -->
+<!-- 곡 선택 -->
 <div id="lobby" class="screen hidden">
   <div class="lobbyWrap">
     <div class="lobbyTop">
-      <button id="btnLeave" class="small">← 나가기</button>
-      <div id="roomInfo"></div>
+      <button id="btnLeave" class="small">◀ BACK</button>
+      <div class="modeTitle"><b>SONG SELECT</b> <span id="roomInfo"></span></div>
       <button id="btnCopy" class="small" hidden>초대 링크 복사</button>
     </div>
-    <div class="lobbyGrid">
-      <div class="col">
-        <h3>곡 선택 <small id="songHint"></small></h3>
-        <div id="songs"></div>
+    <div class="sel">
+      <div class="jacketCol">
+        <div id="jacket" class="jacket">
+          <div class="jart"><div class="jdisc"></div></div>
+          <div class="jtext"><div id="jTitle" class="jtitle"></div><div id="jSub" class="jsub"></div></div>
+        </div>
+        <div id="songInfo" class="songInfo"></div>
+        <div id="diffs" class="diffTabs"></div>
       </div>
-      <div class="col side">
-        <h3>난이도</h3>
-        <div id="diffs" class="seg"></div>
-        <div id="playersBox" hidden>
-          <h3>플레이어 <small id="pcount"></small></h3>
+      <div class="listCol">
+        <div class="listHead"><span>TRACK LIST</span><small id="songHint"></small></div>
+        <div id="songs"></div>
+        <div id="playersBox" class="box" hidden>
+          <div class="boxHead">PLAYERS <small id="pcount"></small></div>
           <div id="players"></div>
         </div>
-        <h3>설정</h3>
-        <div class="set"><span>노트 속도</span><input type="range" id="optSpeed" min="1" max="10" step="0.5"><b id="vSpeed"></b></div>
-        <div class="set"><span>싱크 조절</span><input type="range" id="optOffset" min="-200" max="200" step="5"><b id="vOffset"></b></div>
-        <div class="set"><span>음량</span><input type="range" id="optVol" min="0" max="100" step="5"><b id="vVol"></b></div>
-        <p class="tiny">늘 늦게 친다고 나오면(SLOW가 많으면) 싱크를 <b>+</b>쪽으로, 빠르다고 나오면 <b>-</b>쪽으로.</p>
-        <button id="btnStart" class="primary">시작!</button>
+        <div class="box">
+          <div class="boxHead">OPTION</div>
+          <div class="set"><span>SPEED</span><input type="range" id="optSpeed" min="1" max="10" step="0.5"><b id="vSpeed"></b></div>
+          <div class="set"><span>SYNC</span><input type="range" id="optOffset" min="-200" max="200" step="5"><b id="vOffset"></b></div>
+          <div class="set"><span>VOLUME</span><input type="range" id="optVol" min="0" max="100" step="5"><b id="vVol"></b></div>
+          <p class="tiny">SLOW가 많이 나오면 SYNC를 <b>+</b>쪽으로, FAST가 많으면 <b>-</b>쪽으로.</p>
+        </div>
+        <button id="btnStart" class="startBtn">START</button>
         <p id="lobbyMsg"></p>
       </div>
     </div>
@@ -70,25 +75,33 @@
 <!-- 일시정지 (솔로) -->
 <div id="pause" class="screen dim hidden">
   <div class="panel center">
-    <h2>일시정지</h2>
+    <h2>PAUSE</h2>
     <button id="btnResume" class="primary">계속하기</button>
-    <button id="btnRetry" class="wide">처음부터</button>
-    <button id="btnQuit" class="wide">곡 선택으로</button>
+    <button id="btnRetry" class="primary alt">처음부터</button>
+    <button id="btnQuit" class="primary alt">곡 선택으로</button>
   </div>
 </div>
 
 <!-- 결과 -->
 <div id="result" class="screen dim hidden">
-  <div class="panel center resPanel">
-    <div id="resSong"></div>
-    <div id="resRank"></div>
-    <div id="resBadge"></div>
-    <div id="resScore"></div>
-    <div id="resStats"></div>
+  <div class="resPanel">
+    <div class="resHead"><span id="resDiff" class="badge"></span><span id="resSong"></span><span id="resNew" class="newRec" hidden>NEW RECORD</span></div>
+    <div class="resMain">
+      <div class="resLeft">
+        <div id="resRank"></div>
+        <div id="resBadge"></div>
+      </div>
+      <div class="resRight">
+        <div class="resBig"><small>RATE</small><b id="resRate"></b></div>
+        <div class="resLine"><small>SCORE</small><b id="resScore"></b></div>
+        <div class="resLine"><small>MAX COMBO</small><b id="resCombo"></b></div>
+        <div id="resStats"></div>
+      </div>
+    </div>
     <div id="resBoard"></div>
     <div class="row">
-      <button id="btnAgain" class="primary">다시 하기</button>
-      <button id="btnToLobby" class="primary alt">곡 선택으로</button>
+      <button id="btnAgain" class="primary">RETRY</button>
+      <button id="btnToLobby" class="primary alt">SONG SELECT</button>
     </div>
   </div>
 </div>
