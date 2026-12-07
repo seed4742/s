@@ -444,8 +444,9 @@ class Play {
     const fr = mob ? 6 : 16;
     const lw = mob ? (W - fr * 2 - 4) / 4 : clamp((W - 420) / 4, 66, 94);
     const gw = lw * 4, x0 = W / 2 - gw / 2;
-    const scoreH = mob ? 0 : 54, keyH = mob ? 96 : 66;
-    return { mob, fr, lw, gw, x0, hitY: H - scoreH - keyH, keyH, scoreH, pps: 260 + opts.speed * 110 };
+    const scoreH = mob ? 0 : 54, keyH = mob ? 96 : 66, under = mob ? 44 : 38; // 판정선 아래로 노트가 조금 더 지나가는 공간
+    const panelTop = H - scoreH - keyH;
+    return { mob, fr, lw, gw, x0, hitY: panelTop - under, panelTop, keyH, scoreH, pps: 260 + opts.speed * 110 };
   }
   drawBGA(t, beat, pulse) {
     const c = ctx, s = this.song;
@@ -470,7 +471,7 @@ class Play {
     if (this.feverLv >= 2) { c.fillStyle = FEVER_COL[this.feverLv]; c.globalAlpha = 0.06 + pulse * 0.08; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   }
   draw() {
-    const c = ctx, L = this.layout(), { lw, gw, x0, hitY, pps, fr, mob, keyH } = L, s = this.song;
+    const c = ctx, L = this.layout(), { lw, gw, x0, hitY, pps, fr, mob, keyH, panelTop } = L, s = this.song;
     const t = this.paused ? this.lastT : this.now();
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     const beat = Math.max(0, t) * s.bpm / 60, ph = beat - Math.floor(beat), pulse = t >= 0 && t < s.length ? Math.pow(1 - ph, 3) : 0;
@@ -486,8 +487,9 @@ class Play {
     }
     c.shadowBlur = 0;
     // ---- 레인 ----
-    c.fillStyle = 'rgba(3,4,9,0.93)'; c.fillRect(x0, 0, gw, hitY);
-    for (let i = 1; i < 4; i++) { c.fillStyle = '#171b27'; c.fillRect(x0 + i * lw - 1, 0, 2, hitY); }
+    c.fillStyle = 'rgba(3,4,9,0.93)'; c.fillRect(x0, 0, gw, panelTop);
+    c.fillStyle = 'rgba(255,255,255,0.03)'; c.fillRect(x0, hitY, gw, panelTop - hitY);
+    for (let i = 1; i < 4; i++) { c.fillStyle = '#171b27'; c.fillRect(x0 + i * lw - 1, 0, 2, panelTop); }
     // 진행 바 (기어 위쪽)
     c.fillStyle = '#1a1e2a'; c.fillRect(x0, 0, gw, 5);
     const pg = c.createLinearGradient(x0, 0, x0 + gw, 0); pg.addColorStop(0, '#3cb9ff'); pg.addColorStop(1, '#eef3ff');
@@ -507,8 +509,14 @@ class Play {
       gr.addColorStop(0, hexA(col, a)); gr.addColorStop(1, hexA(col, 0));
       c.fillStyle = gr; c.fillRect(x0 + i * lw + 1, hitY * 0.35, lw - 2, hitY * 0.65);
     }
+    // ---- 판정선 (노트가 이 선에 겹칠 때 치기) ----
+    const jl = c.createLinearGradient(x0, 0, x0 + gw, 0);
+    jl.addColorStop(0, '#3cb9ff'); jl.addColorStop(0.5, '#ffffff'); jl.addColorStop(1, '#3cb9ff');
+    c.shadowColor = fever || '#3cb9ff'; c.shadowBlur = 12 + pulse * 10;
+    c.fillStyle = jl; c.fillRect(x0, hitY - 2, gw, 4); c.shadowBlur = 0;
     // ---- 노트 ----
     const nh = Math.max(12, Math.min(20, lw * 0.2));
+    c.save(); c.beginPath(); c.rect(x0, 0, gw, panelTop); c.clip();
     for (let i = this.first; i < this.notes.length; i++) {
       const n = this.notes[i];
       const y = hitY - (n.t - t) * pps;
@@ -529,11 +537,7 @@ class Play {
       }
       if (!n.hit) this.drawHead(nx, y, lw, nh, col, false);
     }
-    // ---- 판정선 ----
-    const jl = c.createLinearGradient(x0, 0, x0 + gw, 0);
-    jl.addColorStop(0, '#3cb9ff'); jl.addColorStop(0.5, '#ffffff'); jl.addColorStop(1, '#3cb9ff');
-    c.shadowColor = fever || '#3cb9ff'; c.shadowBlur = 14 + pulse * 10;
-    c.fillStyle = jl; c.fillRect(x0, hitY - 3, gw, 6); c.shadowBlur = 0;
+    c.restore();
     // 판정 폭발
     for (let i = 0; i < 4; i++) {
       if (this.flash[i] <= 0) continue;
@@ -548,11 +552,11 @@ class Play {
     for (const f of this.fx) { c.globalAlpha = clamp(f.life * 2, 0, 1); c.fillStyle = f.col; c.fillRect(x0 + f.lane * lw + lw / 2 + f.x - 2, hitY + f.y - 2, 4, 4); }
     c.globalAlpha = 1;
     // ---- 키 패널 ----
-    const kp = c.createLinearGradient(0, hitY + 3, 0, hitY + keyH);
+    const kp = c.createLinearGradient(0, panelTop, 0, panelTop + keyH);
     kp.addColorStop(0, '#2a2f3b'); kp.addColorStop(1, '#11141b');
-    c.fillStyle = kp; c.fillRect(x0 - fr, hitY + 3, gw + fr * 2, keyH);
+    c.fillStyle = kp; c.fillRect(x0 - fr, panelTop, gw + fr * 2, keyH);
     for (let i = 0; i < 4; i++) {
-      const x = x0 + i * lw + 5, y = hitY + 12, w = lw - 10, h = keyH - 20, on = this.held[i];
+      const x = x0 + i * lw + 5, y = panelTop + 9, w = lw - 10, h = keyH - 18, on = this.held[i];
       const kg = c.createLinearGradient(0, y, 0, y + h);
       if (on) { kg.addColorStop(0, '#ffffff'); kg.addColorStop(1, LANE_COL[i]); } else { kg.addColorStop(0, '#3a4050'); kg.addColorStop(1, '#1b1f29'); }
       c.fillStyle = kg; rr(c, x, y, w, h, 6); c.fill();
@@ -561,7 +565,7 @@ class Play {
     }
     // ---- 점수 ----
     if (!mob) {
-      const sy = hitY + keyH + 3;
+      const sy = panelTop + keyH;
       c.fillStyle = '#0b0d13'; c.fillRect(x0 - fr, sy, gw + fr * 2, L.scoreH - 3);
       c.fillStyle = '#5c6577'; c.font = 'bold 10px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText('SCORE', x0 - fr + 10, sy + 16);
       this.drawDigits(x0 - fr + 10, sy + 42, this.score, 7, 26, '#eef3ff');
