@@ -242,8 +242,8 @@ $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin')
 
 // ================= 로비 =================
 function fmtLen(s) { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
-function rankOf(acc) { return acc >= 98 ? 'S+' : acc >= 95 ? 'S' : acc >= 90 ? 'A' : acc >= 80 ? 'B' : acc >= 70 ? 'C' : 'D'; }
-const RANK_COL = { 'S+': '#7dfcff', S: '#ffd23e', A: '#7dffa0', B: '#4fd1ff', C: '#b06bff', D: '#ff4f6a' };
+function rankOf(acc) { return acc >= 97 ? 'S' : acc >= 90 ? 'A' : acc >= 80 ? 'B' : 'C'; }
+const RANK_COL = { S: '#ffd23e', A: '#7dffa0', B: '#4fd1ff', C: '#ff4f6a' };
 SONGS.forEach(s => { buildSong(s); DIFFS.forEach((_, i) => makeChart(s, i)); });
 
 function enterLobby() {
