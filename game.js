@@ -300,7 +300,7 @@ $('fileIn').onchange = async () => {
     if (buf.duration > 900) throw new Error('long');
     const an = await analyzeAudio(buf, p => busy(true, '박자 분석 중…', p));
     if (an.events.length < 30) throw new Error('few');
-    const rec = { id: 'my_' + Date.now().toString(36), title: f.name.replace(/\.[^.]+$/, '').slice(0, 40) || '내 노래', bytes, an, added: Date.now() };
+    const rec = { id: 'my_' + Date.now().toString(36), title: f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || '내 노래', bytes, an, added: Date.now() };
     let saved = true;
     try { await songDB.put(rec); } catch (e) { saved = false; }
     const s = customSong(rec); s.buffer = buf; SONGS.push(s);
