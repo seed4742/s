@@ -108,9 +108,20 @@
 
 <button id="btnGiveUp" class="small floating" hidden>✕ 그만하기</button>
 
+<!-- 내 노래 분석 중 -->
+<input type="file" id="fileIn" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" hidden>
+<div id="busy" class="screen dim hidden">
+  <div class="panel center">
+    <h2 id="busyT">박자 분석 중…</h2>
+    <div class="busyBar"><i id="busyBar"></i></div>
+    <p class="busyHint">노래는 이 기기 안에서만 분석·저장되고 어디에도 올라가지 않아요</p>
+  </div>
+</div>
+
 <script src="vendor/peerjs.min.js"></script>
 <script src="audio.js"></script>
 <script src="chart.js"></script>
+<script src="analyze.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

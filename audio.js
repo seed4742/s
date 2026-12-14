@@ -226,6 +226,13 @@ class Synth {
   // 곡 재생 시작: t0 = 곡 0초가 되는 AudioContext 시각
   start(song, t0, fromTime = 0) {
     this.stop();
+    if (song.custom) { // 내 노래: 파일 소리를 그대로 재생
+      const bus = this.newBus(song), src = this.ctx.createBufferSource();
+      src.buffer = song.buffer; src.connect(bus); this.src = src;
+      const now = this.ctx.currentTime, when = t0 + fromTime;
+      src.start(Math.max(when, now), Math.max(0, fromTime + Math.max(0, now - when)));
+      return;
+    }
     const ev = buildSong(song);
     this.newBus(song);
     let i = 0; while (i < ev.length && ev[i].t < fromTime) i++;
@@ -237,6 +244,7 @@ class Synth {
   }
   stop() {
     if (this.sched) { clearInterval(this.sched); this.sched = null; }
+    if (this.src) { const s = this.src; this.src = null; try { s.stop(this.ctx.currentTime + 0.3); } catch (e) { } }
     if (this.bus) { const b = this.bus; this.bus = null; try { b.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03); } catch (e) { } setTimeout(() => b.disconnect(), 300); }
   }
   // 출력 지연까지 고려한 '지금 들리는' 시각 (AudioContext 기준)

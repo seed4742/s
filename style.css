@@ -86,7 +86,7 @@ button.small { padding: 7px 12px; font-size: 12px; }
   background: linear-gradient(90deg, #12151d, #0b0d13); transition: transform .1s, margin .1s; }
 .song .in { transform: skewX(12deg); display: flex; align-items: center; gap: 12px; padding: 10px 56px 10px 16px; }
 .song:hover { border-color: #3f4759; }
-.song.sel { margin-left: 0; margin-right: 10px; border-color: var(--c);
+.song.sel { display: block; gap: 0; margin-left: 0; margin-right: 10px; border-color: var(--c);
   background: linear-gradient(90deg, color-mix(in srgb, var(--c) 40%, #12151d), color-mix(in srgb, var(--c2) 15%, #0b0d13));
   box-shadow: 0 0 18px color-mix(in srgb, var(--c) 35%, transparent); }
 .song .num { font-size: 18px; font-weight: 900; font-style: italic; color: #3a4152; width: 28px; }
@@ -161,3 +161,16 @@ button.small { padding: 7px 12px; font-size: 12px; }
   #resBoard .r { grid-template-columns: 24px 1fr 26px auto; }
   #resBoard .ac { grid-column: 2 / 5; }
 }
+
+/* 내 노래 */
+.song.addSong { border-style: dashed; border-color: #3f4759; background: rgba(60,185,255,.05); }
+.song.addSong .num { color: #3cb9ff; }
+.song.addSong .tt { color: #3cb9ff; }
+.song.addSong .meta { white-space: normal; }
+.song .pv.del { right: 48px; background: #2a1820; color: #ff8aa0; }
+.song.mine .in { padding-right: 96px; }
+.mineNote { font-size: 12px; color: #8a93a6; padding: 6px 12px; }
+#busy { z-index: 20; }
+.busyBar { width: 260px; max-width: 70vw; height: 8px; border-radius: 4px; background: #1a1e2a; overflow: hidden; margin: 16px auto 10px; }
+.busyBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3cb9ff, #eef3ff); transition: width .2s; }
+.busyHint { font-size: 12px; color: #8a93a6; }
